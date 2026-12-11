@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sổ Trực Nhật Lớp - Đồng Bộ Thời Gian Thực</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col select-none sm:select-auto">
+
+    <!-- Thanh thông báo Toast (Thay thế alert) -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 max-w-md mx-auto sm:mx-0 pointer-events-none"></div>
+
+    <!-- Header Ứng dụng Mobile-First -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-3xl mx-auto px-3.5 py-3 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-broom text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Sổ Trực Nhật Lớp</h1>
+                            <!-- Huy hiệu trạng thái đồng bộ đám mây -->
+                            <span id="sync-status-badge" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                                <span>Đang kết nối...</span>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="live-clock" class="font-medium">Đang tải giờ...</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Nút Chia sẻ link cho lớp -->
+                <button onclick="copyShareLink()" class="text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>Chia sẻ lớp</span>
+                </button>
+            </div>
+
+            <!-- Bộ chọn Tuần học (Dùng xuyên suốt nhiều tuần) -->
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                <button onclick="changeWeekOffset(-1)" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-xs active:scale-95 transition-all" title="Tuần trước">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="text-center px-2">
+                    <div class="flex items-center justify-center gap-1.5">
+                        <span id="week-label-text" class="text-xs sm:text-sm font-extrabold text-slate-800">Tuần hiện tại</span>
+                        <span id="week-current-tag" class="text-[10px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded">Hiện tại</span>
+                    </div>
+                    <p id="week-date-range" class="text-[11px] text-slate-500 font-medium">Đang tính ngày...</p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="resetToCurrentWeek()" id="btn-today-week" class="hidden text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1.5 rounded-lg transition-colors">
+                        Hôm nay
+                    </button>
+                    <button onclick="changeWeekOffset(1)" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-xs active:scale-95 transition-all" title="Tuần sau">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh chọn 3 vai trò lớn dễ bấm một tay trên điện thoại -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="requestRoleSwitch('student')" id="btn-role-student" class="role-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-teal-700 shadow-xs">
+                    <i class="fa-solid fa-camera"></i>
+                    <span>HS Trực</span>
+                </button>
+                <button onclick="requestRoleSwitch('leader')" id="btn-role-leader" class="role-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-calendar-pen"></i>
+                    <span>Tổ trưởng</span>
+                </button>
+                <button onclick="requestRoleSwitch('monitor')" id="btn-role-monitor" class="role-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>Lớp phó LĐ</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Dải thông báo quy định chụp ảnh -->
+    <div class="bg-gradient-to-r from-teal-600 to-blue-600 text-white py-2 px-3.5 text-xs sm:text-sm">
+        <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+            <span class="font-medium truncate"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Dữ liệu đồng bộ tự động cả lớp • Chỉ chụp ảnh trực tiếp <strong>Quét lớp</strong>.</span>
+        </div>
+    </div>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 py-5">
+
+        <!-- ===================================================================== -->
+        <!-- 1. GIAO DIỆN HỌC SINH TRỰC NHẬT (LIVE CAMERA VIEWFINDER QUÉT LỚP)     -->
+        <!-- ===================================================================== -->
+        <section id="view-student" class="space-y-4">
+            <!-- Thanh chọn ngày trong tuần (T2 - T6) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn ngày trực nhật:</label>
+                    <span class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full" id="student-team-badge">Tổ 2</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5" id="student-day-pills">
+                    <button onclick="selectStudentDay('T2')" data-day="T2" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 2</button>
+                    <button onclick="selectStudentDay('T3')" data-day="T3" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 3</button>
+                    <button onclick="selectStudentDay('T4')" data-day="T4" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 4</button>
+                    <button onclick="selectStudentDay('T5')" data-day="T5" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 5</button>
+                    <button onclick="selectStudentDay('T6')" data-day="T6" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 6</button>
+                </div>
+            </div>
+
+            <!-- Danh sách phân công trong ngày (T2-T5: 2 việc | T6: 3 việc) -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        <i class="fa-solid fa-users text-teal-600 mr-1.5"></i>Phân công trực nhật <span id="student-day-heading" class="text-slate-800">Thứ Hai</span>
+                    </h2>
+                    <span id="student-task-count-badge" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">2 nhiệm vụ</span>
+                </div>
+                <div id="student-roster-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- Render danh sách tên học sinh được phân công -->
+                </div>
+            </div>
+
+            <!-- Khu vực CHỤP ẢNH TRỰC TIẾP (CHỈ DÀNH CHO QUÉT LỚP) -->
+            <div id="student-sweeping-card" class="bg-white rounded-2xl border-2 border-teal-500/30 shadow-md overflow-hidden">
+                <!-- Render nội dung thẻ Quét lớp & Live Camera -->
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 2. GIAO DIỆN TỔ TRƯỞNG (PHÂN CÔNG T2-T5: 2 VIỆC | T6: 3 VIỆC)         -->
+        <!-- ===================================================================== -->
+        <section id="view-leader" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 class="font-extrabold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-teal-600"></i>
+                            <span>Phân công trực nhật tuần (Thứ 2 - Thứ 6)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">T2–T5: Quét lớp & Lau bảng. Riêng Thứ 6: Quét lớp, Lau bảng & Lau lớp.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-600">Tổ trực:</span>
+                        <select id="leader-team-select" class="bg-teal-50 border border-teal-200 rounded-xl px-3 py-2 text-sm font-bold text-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="Tổ 1">Tổ 1</option>
+                            <option value="Tổ 2">Tổ 2</option>
+                            <option value="Tổ 3">Tổ 3</option>
+                            <option value="Tổ 4">Tổ 4</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Form phân công T2 - T6 -->
+                <div id="leader-schedule-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Render bằng JS -->
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <button onclick="saveWeeklySchedule()" id="btn-save-schedule" class="flex-1 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Lưu & Công Bố Lịch Lên Đám Mây</span>
+                    </button>
+                    <button onclick="confirmResetWeekData()" class="py-3.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Làm mới tuần này</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- 3. GIAO DIỆN LỚP PHÓ LAO ĐỘNG (KIỂM TRA ẢNH QUÉT LỚP & GỬI ZALO)      -->
+        <!-- ===================================================================== -->
+        <section id="view-monitor" class="hidden space-y-5">
+            <!-- Thống kê nhanh cả tuần -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3" id="monitor-stats-cards">
+                <!-- Render bằng JS -->
+            </div>
+
+            <!-- Nút sao chép báo cáo gửi Zalo -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-extrabold text-base text-slate-900">Nghiệm thu Quét lớp (Thứ 2 - Thứ 6)</h2>
+                    <p class="text-xs text-slate-500">Kiểm tra ảnh chụp trực tiếp có đóng dấu ngày giờ trước khi duyệt.</p>
+                </div>
+                <button onclick="copyZaloReport()" class="w-full sm:w-auto py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-regular fa-copy text-base"></i>
+                    <span>Sao chép báo cáo gửi Zalo</span>
+                </button>
+            </div>
+
+            <!-- Danh sách kiểm tra Quét lớp từ Thứ 2 đến Thứ 6 -->
+            <div id="monitor-days-list" class="space-y-3.5">
+                <!-- Render bằng JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL KHUNG NGẮM CAMERA TRỰC TIẾP (LIVE VIEWFINDER - KHÔNG CHỌN TỆP)  -->
+    <!-- ===================================================================== -->
+    <div id="camera-modal" class="fixed inset-0 bg-slate-950 z-50 hidden flex-col">
+        <!-- Thanh tiêu đề trên cùng của Camera -->
+        <div class="px-4 py-3 bg-slate-900/90 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                <span class="font-bold text-sm" id="camera-modal-title">Camera Trực Tiếp • Quét lớp</span>
+            </div>
+            <button onclick="closeLiveCameraModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Vùng hiển thị Video Live Stream hoặc Thông báo lỗi -->
+        <div class="relative flex-1 bg-black flex items-center justify-center overflow-hidden">
+            <video id="live-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+            <!-- Lớp phủ thông tin ngày giờ thời gian thực trên khung ngắm -->
+            <div id="camera-live-overlay" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                <span class="bg-black/65 backdrop-blur-xs text-sky-300 font-mono text-xs font-bold px-3 py-1.5 rounded-lg border border-white/10" id="camera-overlay-time">
+                    ⏱ Đang lấy giờ...
+                </span>
+                <span class="bg-emerald-600/90 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                    LIVE • CHỐNG ẢNH CŨ
+                </span>
+            </div>
+
+            <!-- Khung hướng dẫn góc ngắm -->
+            <div id="camera-guide-frame" class="absolute inset-6 border-2 border-white/30 rounded-2xl pointer-events-none flex items-end justify-center pb-3">
+                <span class="bg-black/55 text-white/90 text-xs px-3 py-1 rounded-full">Hướng camera bao quát sàn lớp & gầm bàn</span>
+            </div>
+
+            <!-- Giao diện xử lý khi trình duyệt chặn quyền Camera -->
+            <div id="camera-error-box" class="hidden absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center overflow-y-auto">
+                <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto text-2xl">
+                        <i class="fa-solid fa-video-slash"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-extrabold text-base sm:text-lg">Chưa cấp quyền Máy ảnh (Camera)</h3>
+                        <p id="camera-error-reason" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+                            Trình duyệt đang chặn quyền bật camera trực tiếp.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3.5 text-left text-xs text-slate-300 space-y-2">
+                        <p class="font-bold text-sky-400"><i class="fa-solid fa-compass mr-1.5"></i>Cách bật Camera thật trên điện thoại:</p>
+                        <ol class="list-decimal list-inside space-y-1 text-slate-300">
+                            <li>Nếu đang mở trong Zalo, bấm dấu <strong>3 chấm (góc trên phải) → Mở bằng trình duyệt</strong> (Chrome / Safari).</li>
+                            <li>Khi trình duyệt hỏi quyền máy ảnh, chọn <strong>Cho phép (Allow)</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <div class="pt-1 space-y-2.5">
+                        <button onclick="retryOpenLiveCamera()" class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Thử cấp quyền Camera lại</span>
+                        </button>
+
+                        <!-- Nút chế độ thử nghiệm tạo ảnh mẫu có đóng dấu giờ -->
+                        <button onclick="captureSimulatedTestPhoto()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/30 font-semibold text-xs flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-flask"></i>
+                            <span>Chế độ chụp thử nghiệm (Tạo ảnh mẫu có đóng dấu giờ)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thanh điều khiển nút chụp tròn to ở giữa -->
+        <div id="camera-controls-bar" class="px-6 py-5 bg-slate-950 border-t border-slate-800 flex items-center justify-between shrink-0">
+            <button onclick="switchCameraFacingMode()" class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg" title="Đổi camera trước/sau">
+                <i class="fa-solid fa-camera-rotate"></i>
+            </button>
+
+            <!-- Nút bấm Chụp ảnh ngay tròn to ở giữa -->
+            <button onclick="captureFrameFromLiveVideo()" class="group relative flex flex-col items-center justify-center focus:outline-none">
+                <div class="w-20 h-20 rounded-full border-4 border-white p-1.5 flex items-center justify-center transition-transform active:scale-90 shadow-lg">
+                    <div class="w-full h-full rounded-full bg-white group-hover:bg-teal-400 transition-colors flex items-center justify-center">
+                        <i class="fa-solid fa-camera text-slate-950 text-xl"></i>
+                    </div>
+                </div>
+                <span class="text-[11px] font-extrabold text-white mt-1.5 tracking-wide uppercase">Chụp ảnh ngay</span>
+            </button>
+
+            <button onclick="closeLiveCameraModal()" class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center">
+                Đóng
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL XEM TRƯỚC ẢNH ĐÃ CHỤP + ĐÓNG DẤU THỜI GIAN + XÁC NHẬN GỬI       -->
+    <!-- ===================================================================== -->
+    <div id="preview-submit-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                    <span id="preview-modal-title">Xác nhận ảnh Quét lớp</span>
+                </h3>
+                <button onclick="closePreviewSubmitModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+                <!-- Ảnh đã đóng dấu watermark ngày giờ -->
+                <div class="relative rounded-xl overflow-hidden border-2 border-teal-500 shadow-sm">
+                    <img id="watermarked-preview-img" src="" alt="Ảnh đã đóng dấu ngày giờ" class="w-full h-auto block">
+                </div>
+
+                <!-- Thông báo xác thực thời gian chụp -->
+                <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-800 mb-1">
+                        <i class="fa-solid fa-shield-check"></i>
+                        <span>XÁC THỰC ẢNH CHỤP TRỰC TIẾP</span>
+                    </div>
+                    <div id="ai-check-content" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        <!-- Thông tin xác nhận -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button onclick="retakeLivePhoto()" class="flex-1 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-100 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                    <span>Chụp lại</span>
+                </button>
+                <button onclick="submitCapturedReport()" id="btn-submit-photo-cloud" class="flex-[1.5] py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Gửi lên đám mây ngay</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL XÁC THỰC MÃ PIN (1111: TỔ TRƯỞNG | 2222: LỚP PHÓ LAO ĐỘNG)      -->
+    <!-- ===================================================================== -->
+    <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-100">
+            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 id="pin-modal-title" class="text-center font-extrabold text-lg text-slate-900">Xác thực vai trò</h3>
+            <p id="pin-modal-desc" class="text-center text-xs text-slate-500 mt-1 mb-4">Nhập mã PIN gồm 4 chữ số</p>
+            
+            <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-extrabold py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 mb-2">
+            <p id="pin-hint" class="text-center text-xs text-teal-800 bg-teal-50 py-1.5 px-2 rounded-lg mb-4 font-semibold"></p>
+
+            <div class="flex gap-2">
+                <button onclick="closePinModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">Hủy</button>
+                <button onclick="verifyPin()" class="flex-1 py-3 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 shadow-sm">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL NGHIỆM THU CỦA LỚP PHÓ LAO ĐỘNG                                 -->
+    <!-- ===================================================================== -->
+    <div id="review-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900" id="review-modal-title">Duyệt ảnh Quét lớp</h3>
+                <button onclick="closeReviewModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3.5">
+                <img id="review-modal-img" src="" alt="Ảnh báo cáo quét lớp" class="w-full rounded-xl border border-slate-200 shadow-xs">
+                
+                <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs sm:text-sm">
+                    <p class="font-bold text-emerald-800 mb-1"><i class="fa-solid fa-clock mr-1"></i>Trạng thái nộp bài:</p>
+                    <p id="review-modal-ai" class="text-slate-700"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú của Lớp phó lao động:</label>
+                    <input type="text" id="review-note-input" placeholder="Nhập nhận xét hoặc lý do yêu cầu quét lại..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+            </div>
+            <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button onclick="submitReviewDecision('rejected')" class="flex-1 py-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Yêu cầu quét lại</span>
+                </button>
+                <button onclick="submitReviewDecision('approved')" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span>Duyệt Đạt</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác nhận Làm mới dữ liệu tuần -->
+    <div id="reset-week-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl">
+            <h3 class="font-extrabold text-base text-slate-900 mb-2">Làm mới dữ liệu tuần này?</h3>
+            <p class="text-xs sm:text-sm text-slate-600 mb-4">Toàn bộ phân công và ảnh chụp của tuần đang chọn sẽ được đặt lại trống để bắt đầu tuần mới.</p>
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('reset-week-modal').classList.replace('flex', 'hidden')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">Hủy</button>
+                <button onclick="executeResetWeekData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">Xác nhận xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas ẩn dùng để chụp frame từ video & đóng dấu Watermark -->
+    <canvas id="watermark-canvas" class="hidden"></canvas>
+
+    <!-- ===================================================================== -->
+    <!-- KỊCH BẢN FIREBASE FIRESTORE REALTIME + LOGIC ỨNG DỤNG                 -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. CẤU HÌNH FIREBASE CHÍNH THỨC CỦA LỚP
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBYIUkR4_EZFT8s9N6GjhC3RgkbBCHdnX8",
+            authDomain: "truc-nhat-lop.firebaseapp.com",
+            projectId: "truc-nhat-lop",
+            storageBucket: "truc-nhat-lop.firebasestorage.app",
+            messagingSenderId: "324406223866",
+            appId: "1:324406223866:web:97d3380ca5b18a43213a43",
+            measurementId: "G-K3TNPEET6Y"
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeWeekSnapshot = null;
+
+        // =========================================================================
+        // 2. CẤU HÌNH HỆ THỐNG & QUẢN LÝ TUẦN HỌC
+        // =========================================================================
+        const PINS = {
+            leader: '1111',
+            monitor: '2222'
+        };
+
+        const ALL_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
+
+        const DAY_NAMES = {
+            T2: 'Thứ Hai',
+            T3: 'Thứ Ba',
+            T4: 'Thứ Tư',
+            T5: 'Thứ Năm',
+            T6: 'Thứ Sáu'
+        };
+
+        const ALL_TASKS = {
+            quet_lop: { id: 'quet_lop', label: 'Quét lớp', icon: 'fa-broom', badgeBg: 'bg-teal-50 text-teal-800 border-teal-200' },
+            lau_bang: { id: 'lau_bang', label: 'Lau bảng', icon: 'fa-chalkboard', badgeBg: 'bg-blue-50 text-blue-800 border-blue-200' },
+            lau_lop:  { id: 'lau_lop',  label: 'Lau lớp',  icon: 'fa-bucket', badgeBg: 'bg-purple-50 text-purple-800 border-purple-200' }
+        };
+
+        function getTasksForDay(dayKey) {
+            if (dayKey === 'T6') {
+                return [ALL_TASKS.quet_lop, ALL_TASKS.lau_bang, ALL_TASKS.lau_lop];
+            }
+            return [ALL_TASKS.quet_lop, ALL_TASKS.lau_bang];
+        }
+
+        let weekOffset = 0;
+
+        function getMondayOfWeek(offsetWeeks = 0) {
+            const now = new Date();
+            const day = now.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffToMonday + offsetWeeks * 7);
+            monday.setHours(0, 0, 0, 0);
+            return monday;
+        }
+
+        function getWeekDocId(offsetWeeks = weekOffset) {
+            const mon = getMondayOfWeek(offsetWeeks);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `week_${mon.getFullYear()}_${pad(mon.getMonth() + 1)}_${pad(mon.getDate())}`;
+        }
+
+        function updateWeekHeaderUI() {
+            const mon = getMondayOfWeek(weekOffset);
+            const fri = new Date(mon);
+            fri.setDate(mon.getDate() + 4);
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const rangeStr = `${pad(mon.getDate())}/${pad(mon.getMonth() + 1)} – ${pad(fri.getDate())}/${pad(fri.getMonth() + 1)}/${fri.getFullYear()}`;
+
+            const labelEl = document.getElementById('week-label-text');
+            const tagEl = document.getElementById('week-current-tag');
+            const rangeEl = document.getElementById('week-date-range');
+            const todayBtn = document.getElementById('btn-today-week');
+
+            rangeEl.textContent = `Từ ${rangeStr}`;
+
+            if (weekOffset === 0) {
+                labelEl.textContent = 'Tuần hiện tại';
+                tagEl.textContent = 'Hiện tại';
+                tagEl.className = 'text-[10px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded';
+                todayBtn.classList.add('hidden');
+            } else if (weekOffset < 0) {
+                labelEl.textContent = weekOffset === -1 ? 'Tuần trước' : `Cách đây ${Math.abs(weekOffset)} tuần`;
+                tagEl.textContent = 'Lịch sử';
+                tagEl.className = 'text-[10px] font-bold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded';
+                todayBtn.classList.remove('hidden');
+            } else {
+                labelEl.textContent = weekOffset === 1 ? 'Tuần sau' : `${weekOffset} tuần tới`;
+                tagEl.textContent = 'Kế hoạch';
+                tagEl.className = 'text-[10px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded';
+                todayBtn.classList.remove('hidden');
+            }
+        }
+
+        function createDefaultWeekData(isCurrentWeek = false) {
+            return {
+                teamName: 'Tổ 1',
+                schedule: {
+                    T2: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
+                    T3: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
+                    T4: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
+                    T5: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
+                    T6: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' }, lau_lop: { student: '' } }
+                }
+            };
+        }
+
+        let appState = createDefaultWeekData(true);
+        let currentRole = 'student';
+        let selectedStudentDay = detectInitialDayKey();
+        let pendingRoleTarget = null;
+
+        let mediaStream = null;
+        let currentFacingMode = 'environment';
+        let latestCapturedDataUrl = '';
+        let latestCapturedTimestamp = '';
+        let latestAiComment = '';
+        let activeReviewDayKey = null;
+
+        // =========================================================================
+        // 3. KẾT NỐI FIRESTORE REALTIME CHO CẢ LỚP
+        // =========================================================================
+        function setSyncBadge(state) {
+            const badge = document.getElementById('sync-status-badge');
+            if (!badge) return;
+            if (state === 'synced') {
+                badge.className = 'inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                badge.innerHTML = '<i class="fa-solid fa-cloud-check"></i><span>Đã đồng bộ</span>';
+            } else if (state === 'saving') {
+                badge.className = 'inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0';
+                badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang lưu...</span>';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+                badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Lỗi kết nối</span>';
+            }
+        }
+
+        async function initFirebaseAndSync() {
+            updateWeekHeaderUI();
+            renderCurrentRoleView();
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                await signInAnonymously(auth);
+                currentUser = auth.currentUser;
+
+                subscribeToCurrentWeekDoc();
+            } catch (error) {
+                console.error('Lỗi khởi tạo Firebase:', error);
+                setSyncBadge('offline');
+                showToast('Không thể kết nối máy chủ. Hãy kiểm tra lại bước bật Anonymous Auth & Firestore Test Mode.', 'warning');
+            }
+        }
+
+        function subscribeToCurrentWeekDoc() {
+            if (!db || !currentUser) return;
+
+            if (unsubscribeWeekSnapshot) {
+                unsubscribeWeekSnapshot();
+                unsubscribeWeekSnapshot = null;
+            }
+
+            setSyncBadge('saving');
+            const docId = getWeekDocId(weekOffset);
+            const weekDocRef = doc(db, 'class_cleaning_weeks', docId);
+
+            unsubscribeWeekSnapshot = onSnapshot(
+                weekDocRef,
+                async (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.data();
+                        appState = normalizeWeekData(data);
+                        setSyncBadge('synced');
+                        renderCurrentRoleView();
+                    } else {
+                        const initialData = createDefaultWeekData(weekOffset === 0);
+                        appState = initialData;
+                        renderCurrentRoleView();
+                        try {
+                            await setDoc(weekDocRef, {
+                                ...initialData,
+                                updatedAt: new Date().toISOString()
+                            });
+                            setSyncBadge('synced');
+                        } catch (writeErr) {
+                            console.error('Lỗi khởi tạo tuần mới:', writeErr);
+                            setSyncBadge('offline');
+                        }
+                    }
+                },
+                (error) => {
+                    console.error('Lỗi lắng nghe Firestore:', error);
+                    setSyncBadge('offline');
+                }
+            );
+        }
+
+        function normalizeWeekData(raw) {
+            const base = createDefaultWeekData(false);
+            base.teamName = raw.teamName || 'Tổ 1';
+            if (raw.schedule) {
+                ALL_DAYS.forEach(d => {
+                    if (raw.schedule[d]) {
+                        base.schedule[d] = { ...base.schedule[d], ...raw.schedule[d] };
+                    }
+                });
+            }
+            return base;
+        }
+
+        async function saveWeekDataToCloud(successMessage = null) {
+            if (!db || !currentUser) {
+                showToast('Chưa kết nối được đám mây, vui lòng tải lại trang.', 'error');
+                return false;
+            }
+
+            setSyncBadge('saving');
+            const docId = getWeekDocId(weekOffset);
+            const weekDocRef = doc(db, 'class_cleaning_weeks', docId);
+
+            try {
+                await setDoc(weekDocRef, {
+                    ...appState,
+                    updatedAt: new Date().toISOString()
+                });
+                setSyncBadge('synced');
+                if (successMessage) showToast(successMessage, 'success');
+                return true;
+            } catch (err) {
+                console.error('Lỗi lưu Firestore:', err);
+                setSyncBadge('offline');
+                showToast('Lỗi lưu dữ liệu lên đám mây. Vui lòng kiểm tra kết nối mạng.', 'error');
+                return false;
+            }
+        }
+
+        window.changeWeekOffset = function(delta) {
+            weekOffset += delta;
+            updateWeekHeaderUI();
+            subscribeToCurrentWeekDoc();
+        };
+
+        window.resetToCurrentWeek = function() {
+            weekOffset = 0;
+            selectedStudentDay = detectInitialDayKey();
+            updateWeekHeaderUI();
+            subscribeToCurrentWeekDoc();
+        };
+
+        // =========================================================================
+        // 4. ĐỒNG HỒ THỜI GIAN THỰC, CHIA SẺ LINK & THÔNG BÁO TOAST
+        // =========================================================================
+        function formatVietnameseDateTime(date = new Date()) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+            return `${time} - ${day}`;
+        }
+
+        function startLiveClock() {
+            const update = () => {
+                const nowStr = formatVietnameseDateTime(new Date());
+                const clockEl = document.getElementById('live-clock');
+                const camOverlayEl = document.getElementById('camera-overlay-time');
+                if (clockEl) clockEl.textContent = nowStr;
+                if (camOverlayEl) camOverlayEl.textContent = `⏱ ${nowStr}`;
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        window.copyShareLink = function() {
+            const url = window.location.href;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép đường link Sổ Trực Nhật! Hãy dán gửi nhóm Zalo lớp.', 'success');
+            } catch (e) {
+                showToast('Hãy sao chép đường link trên thanh địa chỉ trình duyệt để gửi cho cả lớp.', 'info');
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        // =========================================================================
+        // 5. CHUYỂN ĐỔI VAI TRÒ & MÃ PIN
+        // =========================================================================
+        window.requestRoleSwitch = function(targetRole) {
+            if (targetRole === currentRole) return;
+            if (targetRole === 'student') {
+                switchRole('student');
+                return;
+            }
+
+            pendingRoleTarget = targetRole;
+            const modal = document.getElementById('pin-modal');
+            const title = document.getElementById('pin-modal-title');
+            const desc = document.getElementById('pin-modal-desc');
+            const hint = document.getElementById('pin-hint');
+            const input = document.getElementById('pin-input');
+
+            input.value = '';
+            if (targetRole === 'leader') {
+                title.textContent = 'Đăng nhập Tổ trưởng';
+                desc.textContent = 'Nhập mã PIN để phân công trực nhật Thứ 2 - Thứ 6';
+                hint.textContent = 'Mã PIN Tổ trưởng: 1111';
+            } else {
+                title.textContent = 'Đăng nhập Lớp phó lao động';
+                desc.textContent = 'Nhập mã PIN để kiểm tra ảnh Quét lớp';
+                hint.textContent = 'Mã PIN Lớp phó lao động: 2222';
+            }
+
+            modal.classList.replace('hidden', 'flex');
+            setTimeout(() => input.focus(), 100);
+        };
+
+        window.closePinModal = function() {
+            document.getElementById('pin-modal').classList.replace('flex', 'hidden');
+            pendingRoleTarget = null;
+        };
+
+        window.verifyPin = function() {
+            const val = document.getElementById('pin-input').value.trim();
+            if (!pendingRoleTarget) return;
+
+            if (val === PINS[pendingRoleTarget]) {
+                const target = pendingRoleTarget;
+                closePinModal();
+                switchRole(target);
+                showToast('Đăng nhập thành công!', 'success');
+            } else {
+                showToast('Sai mã PIN! Vui lòng nhập lại.', 'error');
+                document.getElementById('pin-input').value = '';
+                document.getElementById('pin-input').focus();
+            }
+        };
+
+        document.getElementById('pin-input').addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') verifyPin();
+        });
+
+        function switchRole(role) {
+            currentRole = role;
+            document.querySelectorAll('.role-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-teal-700', 'shadow-xs');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`btn-role-${role}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-teal-700', 'shadow-xs');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            document.getElementById('view-student').classList.toggle('hidden', role !== 'student');
+            document.getElementById('view-leader').classList.toggle('hidden', role !== 'leader');
+            document.getElementById('view-monitor').classList.toggle('hidden', role !== 'monitor');
+
+            renderCurrentRoleView();
+        }
+
+        function renderCurrentRoleView() {
+            if (currentRole === 'student') renderStudentView();
+            if (currentRole === 'leader') renderLeaderView();
+            if (currentRole === 'monitor') renderMonitorView();
+        }
+
+        // =========================================================================
+        // 6. VAI TRÒ 1: TỔ TRƯỞNG (T2-T5: QUÉT LỚP, LAU BẢNG | T6: THÊM LAU LỚP)
+        // =========================================================================
+        function renderLeaderView() {
+            document.getElementById('leader-team-select').value = appState.teamName || 'Tổ 1';
+            const container = document.getElementById('leader-schedule-form');
+
+            container.innerHTML = ALL_DAYS.map(dayKey => {
+                const dayData = appState.schedule[dayKey];
+                const dayTasks = getTasksForDay(dayKey);
+                const isFriday = dayKey === 'T6';
+
+                return `
+                    <div class="${isFriday ? 'bg-purple-50/60 border-purple-200 md:col-span-2' : 'bg-slate-50 border-slate-200'} border rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b ${isFriday ? 'border-purple-200' : 'border-slate-200'} pb-2">
+                            <span class="font-extrabold ${isFriday ? 'text-purple-700' : 'text-teal-800'} text-base">${DAY_NAMES[dayKey]}</span>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isFriday ? 'bg-purple-100 text-purple-700' : 'bg-slate-200/70 text-slate-600'}">
+                                ${dayTasks.length} nhiệm vụ
+                            </span>
+                        </div>
+                        <div class="${isFriday ? 'grid grid-cols-1 sm:grid-cols-3 gap-3' : 'space-y-3'}">
+                            ${dayTasks.map(task => `
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">
+                                        <i class="fa-solid ${task.icon} ${task.id === 'quet_lop' ? 'text-teal-600' : (isFriday ? 'text-purple-600' : 'text-blue-600')} mr-1.5"></i>${task.label}${task.id === 'quet_lop' ? ' <span class="text-teal-700">(Chụp ảnh)</span>' : ''}:
+                                    </label>
+                                    <input type="text" 
+                                        id="input-${dayKey}-${task.id}" 
+                                        value="${escapeHtml(dayData[task.id]?.student || '')}" 
+                                        placeholder="Nhập tên học sinh..."
+                                        class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.saveWeeklySchedule = async function() {
+            const btn = document.getElementById('btn-save-schedule');
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+
+            const teamName = document.getElementById('leader-team-select').value;
+            appState.teamName = teamName;
+
+            ALL_DAYS.forEach(dayKey => {
+                const dayTasks = getTasksForDay(dayKey);
+                dayTasks.forEach(task => {
+                    const inputEl = document.getElementById(`input-${dayKey}-${task.id}`);
+                    if (inputEl) {
+                        if (!appState.schedule[dayKey][task.id]) {
+                            appState.schedule[dayKey][task.id] = { student: '' };
+                        }
+                        appState.schedule[dayKey][task.id].student = inputEl.value.trim();
+                    }
+                });
+            });
+
+            await saveWeekDataToCloud(`Đã đồng bộ lịch trực nhật (${teamName}) cho cả lớp!`);
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+        };
+
+        window.confirmResetWeekData = function() {
+            document.getElementById('reset-week-modal').classList.replace('hidden', 'flex');
+        };
+
+        window.executeResetWeekData = async function() {
+            document.getElementById('reset-week-modal').classList.replace('flex', 'hidden');
+            appState = createDefaultWeekData(false);
+            await saveWeekDataToCloud('Đã làm mới toàn bộ dữ liệu tuần này!');
+            renderCurrentRoleView();
+        };
+
+        // =========================================================================
+        // 7. VAI TRÒ 2: HỌC SINH TRỰC NHẬT (CHỈ CHỤP ẢNH QUÉT LỚP QUA LIVE CAMERA)
+        // =========================================================================
+        function detectInitialDayKey() {
+            const dayIdx = new Date().getDay();
+            const map = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6' };
+            return map[dayIdx] || 'T2';
+        }
+
+        window.selectStudentDay = function(dayKey) {
+            selectedStudentDay = dayKey;
+            renderStudentView();
+        };
+
+        function renderStudentView() {
+            document.getElementById('student-team-badge').textContent = appState.teamName;
+            document.getElementById('student-day-heading').textContent = DAY_NAMES[selectedStudentDay];
+
+            document.querySelectorAll('.day-pill').forEach(btn => {
+                const isSelected = btn.getAttribute('data-day') === selectedStudentDay;
+                if (isSelected) {
+                    btn.className = 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-teal-600 bg-teal-600 text-white shadow-xs transition-all';
+                } else {
+                    btn.className = 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all';
+                }
+            });
+
+            const dayData = appState.schedule[selectedStudentDay];
+            const dayTasks = getTasksForDay(selectedStudentDay);
+            document.getElementById('student-task-count-badge').textContent = `${dayTasks.length} nhiệm vụ`;
+
+            const rosterEl = document.getElementById('student-roster-list');
+            rosterEl.className = dayTasks.length === 3 ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+            rosterEl.innerHTML = dayTasks.map(task => {
+                const studentName = dayData[task.id]?.student?.trim() || 'Chưa phân công';
+                return `
+                    <div class="p-3 rounded-xl border ${task.badgeBg} flex items-center justify-between sm:flex-col sm:items-start gap-1">
+                        <span class="text-xs font-extrabold uppercase tracking-wide flex items-center gap-1.5">
+                            <i class="fa-solid ${task.icon}"></i>
+                            ${task.label}
+                        </span>
+                        <span class="text-sm font-extrabold text-slate-900 truncate max-w-full">${escapeHtml(studentName)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const sweepItem = dayData.quet_lop || { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' };
+            const statusBadge = getStatusBadgeHtml(sweepItem.status);
+            const needsAction = sweepItem.status === 'pending' || sweepItem.status === 'rejected';
+
+            document.getElementById('student-sweeping-card').innerHTML = `
+                <div class="bg-gradient-to-r from-teal-600 to-blue-600 px-4 py-3 text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-broom text-base"></i>
+                        <span class="font-extrabold text-sm sm:text-base">Chụp ảnh Quét lớp • ${DAY_NAMES[selectedStudentDay]}</span>
+                    </div>
+                    <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">Bắt buộc</span>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-sm">
+                            <span class="text-slate-500">Người quét lớp:</span>
+                            <strong class="text-slate-900 font-extrabold ml-1">${escapeHtml(sweepItem.student?.trim() || 'Chưa phân công')}</strong>
+                        </div>
+                        ${statusBadge}
+                    </div>
+
+                    ${sweepItem.photo ? `
+                        <div class="space-y-2.5">
+                            <div class="rounded-xl overflow-hidden border border-slate-200 relative">
+                                <img src="${sweepItem.photo}" alt="Ảnh quét lớp" class="w-full h-52 sm:h-60 object-cover">
+                                <span class="absolute bottom-2 left-2 bg-black/75 text-white text-[11px] px-2.5 py-1 rounded-lg font-mono">
+                                    Nộp lúc: ${sweepItem.submittedAt}
+                                </span>
+                            </div>
+                            ${sweepItem.monitorNote ? `
+                                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
+                                    <strong><i class="fa-solid fa-comment-dots mr-1"></i>Lớp phó LĐ:</strong> ${escapeHtml(sweepItem.monitorNote)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : `
+                        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl py-6 px-4 text-center text-slate-500 space-y-1">
+                            <i class="fa-solid fa-video text-2xl text-teal-600 mb-1"></i>
+                            <p class="text-xs sm:text-sm font-semibold text-slate-700">Chưa có ảnh chụp sàn lớp sau khi quét</p>
+                            <p class="text-[11px] text-slate-400">Bấm nút bên dưới để mở khung ngắm Camera trực tiếp (không chọn ảnh cũ)</p>
+                        </div>
+                    `}
+
+                    <!-- Nút mở khung ngắm Live Camera -->
+                    <button onclick="openLiveCameraModal()" class="w-full py-4 px-4 rounded-xl font-extrabold text-sm sm:text-base transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 shadow-md ${needsAction ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'}">
+                        <i class="fa-solid fa-camera text-lg"></i>
+                        <span>${sweepItem.status === 'rejected' ? 'Mở Camera chụp lại Quét lớp' : (sweepItem.photo ? 'Chụp lại ảnh Quét lớp mới' : 'Mở Camera trực tiếp chụp Quét lớp')}</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. HỆ THỐNG LIVE CAMERA VIEWFINDER (getUserMedia - CHỐNG ẢNH CŨ 100%)
+        // =========================================================================
+        window.openLiveCameraModal = async function() {
+            const modal = document.getElementById('camera-modal');
+            const titleEl = document.getElementById('camera-modal-title');
+            const errorBox = document.getElementById('camera-error-box');
+            const controlsBar = document.getElementById('camera-controls-bar');
+            const guideFrame = document.getElementById('camera-guide-frame');
+            const liveOverlay = document.getElementById('camera-live-overlay');
+
+            titleEl.textContent = `Camera Trực Tiếp • Quét lớp (${DAY_NAMES[selectedStudentDay]})`;
+            errorBox.classList.add('hidden');
+            controlsBar.classList.remove('hidden');
+            guideFrame.classList.remove('hidden');
+            liveOverlay.classList.remove('hidden');
+
+            modal.classList.replace('hidden', 'flex');
+            await startCameraStream();
+        };
+
+        async function startCameraStream() {
+            stopCameraStream();
+            const videoEl = document.getElementById('live-video');
+            const errorBox = document.getElementById('camera-error-box');
+            const errorReason = document.getElementById('camera-error-reason');
+            const controlsBar = document.getElementById('camera-controls-bar');
+            const guideFrame = document.getElementById('camera-guide-frame');
+            const liveOverlay = document.getElementById('camera-live-overlay');
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                errorReason.textContent = 'Trình duyệt này không hỗ trợ bật Camera trực tiếp. Hãy mở trang bằng Chrome hoặc Safari.';
+                errorBox.classList.remove('hidden');
+                controlsBar.classList.add('hidden');
+                guideFrame.classList.add('hidden');
+                liveOverlay.classList.add('hidden');
+                return;
+            }
+
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: currentFacingMode,
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
+                videoEl.srcObject = mediaStream;
+                await videoEl.play();
+            } catch (err) {
+                console.warn('Lỗi truy cập Camera:', err);
+                if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
+                    errorReason.textContent = 'Trình duyệt đang chặn quyền Camera. Nếu bạn đang mở link trong Zalo, hãy bấm dấu 3 chấm góc trên phải chọn "Mở bằng trình duyệt" (Chrome/Safari) rồi chọn Cho phép.';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    errorReason.textContent = 'Không tìm thấy thiết bị Camera trên máy của bạn.';
+                } else {
+                    errorReason.textContent = `Không thể khởi động Camera (${err.name || 'Lỗi thiết bị'}).`;
+                }
+                errorBox.classList.remove('hidden');
+                controlsBar.classList.add('hidden');
+                guideFrame.classList.add('hidden');
+                liveOverlay.classList.add('hidden');
+            }
+        }
+
+        function stopCameraStream() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            const videoEl = document.getElementById('live-video');
+            if (videoEl) videoEl.srcObject = null;
+        }
+
+        window.closeLiveCameraModal = function() {
+            stopCameraStream();
+            document.getElementById('camera-modal').classList.replace('flex', 'hidden');
+        };
+
+        window.retryOpenLiveCamera = async function() {
+            document.getElementById('camera-error-box').classList.add('hidden');
+            document.getElementById('camera-controls-bar').classList.remove('hidden');
+            document.getElementById('camera-guide-frame').classList.remove('hidden');
+            document.getElementById('camera-live-overlay').classList.remove('hidden');
+            await startCameraStream();
+        };
+
+        window.switchCameraFacingMode = async function() {
+            currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+            await startCameraStream();
+        };
+
+        window.captureFrameFromLiveVideo = function() {
+            const videoEl = document.getElementById('live-video');
+            if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+                showToast('Camera chưa sẵn sàng, vui lòng chờ giây lát.', 'warning');
+                return;
+            }
+
+            stampWatermarkAndOpenPreview(videoEl, videoEl.videoWidth, videoEl.videoHeight, false);
+            closeLiveCameraModal();
+        };
+
+        window.captureSimulatedTestPhoto = function() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 960;
+            tempCanvas.height = 600;
+            const ctx = tempCanvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 0, 960, 600);
+            grad.addColorStop(0, '#ccfbf1');
+            grad.addColorStop(1, '#dbeafe');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 960, 600);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(40, 40, 880, 440);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(40, 40, 880, 440);
+
+            ctx.fillStyle = '#5eead4';
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 3; col++) {
+                    ctx.fillRect(110 + col * 260, 110 + row * 110, 200, 55);
+                }
+            }
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ẢNH THỬ NGHIỆM: SÀN LỚP ĐÃ QUÉT SẠCH SẼ', 480, 78);
+
+            ctx.fillStyle = '#0f766e';
+            ctx.font = '600 18px sans-serif';
+            ctx.fillText('(Ảnh mẫu dùng để kiểm tra quy trình nộp & duyệt bài)', 480, 455);
+
+            stampWatermarkAndOpenPreview(tempCanvas, 960, 600, true);
+            closeLiveCameraModal();
+        };
+
+        function stampWatermarkAndOpenPreview(sourceElement, srcW, srcH, isSimulated = false) {
+            const canvas = document.getElementById('watermark-canvas');
+            const ctx = canvas.getContext('2d');
+
+            const maxWidth = 800;
+            const scale = srcW > maxWidth ? maxWidth / srcW : 1;
+            const targetW = Math.round(srcW * scale);
+            const targetH = Math.round(srcH * scale);
+
+            canvas.width = targetW;
+            canvas.height = targetH;
+
+            ctx.drawImage(sourceElement, 0, 0, targetW, targetH);
+
+            const now = new Date();
+            const weekdayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const realWeekday = weekdayNames[now.getDay()];
+            const timestampStr = `${realWeekday}, ${formatVietnameseDateTime(now)}`;
+            latestCapturedTimestamp = timestampStr;
+
+            const sweepItem = appState.schedule[selectedStudentDay].quet_lop;
+
+            const bannerHeight = Math.max(66, Math.round(targetH * 0.14));
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.fillRect(0, targetH - bannerHeight, targetW, bannerHeight);
+
+            ctx.fillStyle = '#2dd4bf';
+            ctx.fillRect(0, targetH - bannerHeight, targetW, 4);
+
+            const fontMain = Math.max(14, Math.round(targetW * 0.023));
+            const fontSub = Math.max(12, Math.round(targetW * 0.019));
+            const padX = Math.round(targetW * 0.025);
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#5eead4';
+            ctx.font = `bold ${fontMain}px monospace`;
+            ctx.fillText(`⏱ ${timestampStr}`, padX, targetH - bannerHeight + fontMain + 10);
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = `600 ${fontSub}px sans-serif`;
+            ctx.fillText(`Lịch ${DAY_NAMES[selectedStudentDay]} • Quét lớp: ${sweepItem.student?.trim() || 'Học sinh trực'} (${appState.teamName})`, padX, targetH - 12);
+
+            latestCapturedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+
+            document.getElementById('preview-modal-title').textContent = `Xác nhận Quét lớp • ${DAY_NAMES[selectedStudentDay]}`;
+            document.getElementById('watermarked-preview-img').src = latestCapturedDataUrl;
+            document.getElementById('preview-submit-modal').classList.replace('hidden', 'flex');
+
+            latestAiComment = isSimulated
+                ? `Ảnh thử nghiệm đã đóng dấu thời gian thực tế: ${timestampStr}.`
+                : `Ảnh chụp trực tiếp qua Camera lúc ${timestampStr}.`;
+
+            document.getElementById('ai-check-content').innerHTML = `
+                <p class="text-emerald-700 font-semibold">${escapeHtml(latestAiComment)} Bấm <strong>Gửi lên đám mây ngay</strong> để Lớp phó lao động kiểm tra.</p>
+            `;
+        }
+
+        window.closePreviewSubmitModal = function() {
+            document.getElementById('preview-submit-modal').classList.replace('flex', 'hidden');
+        };
+
+        window.retakeLivePhoto = function() {
+            closePreviewSubmitModal();
+            openLiveCameraModal();
+        };
+
+        window.submitCapturedReport = async function() {
+            if (!latestCapturedDataUrl) return;
+
+            const btn = document.getElementById('btn-submit-photo-cloud');
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+
+            const sweepItem = appState.schedule[selectedStudentDay].quet_lop;
+            sweepItem.photo = latestCapturedDataUrl;
+            sweepItem.submittedAt = latestCapturedTimestamp;
+            sweepItem.aiComment = latestAiComment;
+            sweepItem.status = 'submitted';
+            sweepItem.monitorNote = '';
+
+            const ok = await saveWeekDataToCloud(`Đã gửi ảnh Quét lớp (${DAY_NAMES[selectedStudentDay]}) lên đám mây!`);
+            btn.disabled = false;
+            btn.classList.remove('opacity-70');
+
+            if (ok) {
+                closePreviewSubmitModal();
+                renderStudentView();
+            }
+        };
+
+        // =========================================================================
+        // 9. VAI TRÒ 3: LỚP PHÓ LAO ĐỘNG (DUYỆT ẢNH QUÉT LỚP & SAO CHÉP ZALO)
+        // =========================================================================
+        function renderMonitorView() {
+            let totalDays = ALL_DAYS.length;
+            let approvedCount = 0;
+            let pendingCount = 0;
+            let rejectedCount = 0;
+
+            ALL_DAYS.forEach(d => {
+                const st = appState.schedule[d].quet_lop?.status || 'pending';
+                if (st === 'approved') approvedCount++;
+                else if (st === 'rejected') rejectedCount++;
+                else pendingCount++;
+            });
+
+            document.getElementById('monitor-stats-cards').innerHTML = `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">Số buổi (T2-T6)</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">${totalDays}</p>
+                </div>
+                <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200 shadow-xs">
+                    <p class="text-[11px] sm:text-xs text-emerald-700 font-semibold">Quét lớp Đạt</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-0.5">${approvedCount}</p>
+                </div>
+                <div class="bg-blue-50 p-3.5 rounded-2xl border border-blue-200 shadow-xs">
+                    <p class="text-[11px] sm:text-xs text-blue-700 font-semibold">Chờ duyệt / Nộp</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-blue-700 mt-0.5">${pendingCount}</p>
+                </div>
+                <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 shadow-xs">
+                    <p class="text-[11px] sm:text-xs text-rose-700 font-semibold">Cần quét lại</p>
+                    <p class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5">${rejectedCount}</p>
+                </div>
+            `;
+
+            const listEl = document.getElementById('monitor-days-list');
+            listEl.innerHTML = ALL_DAYS.map(dayKey => {
+                const dayData = appState.schedule[dayKey];
+                const sweepItem = dayData.quet_lop || { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' };
+                const isFriday = dayKey === 'T6';
+
+                const subStaff = isFriday
+                    ? `Lau bảng: ${dayData.lau_bang?.student?.trim() || '—'} • Lau lớp: ${dayData.lau_lop?.student?.trim() || '—'}`
+                    : `Lau bảng: ${dayData.lau_bang?.student?.trim() || '—'}`;
+
+                return `
+                    <div class="bg-white rounded-2xl border ${isFriday ? 'border-purple-200' : 'border-slate-200'} shadow-xs overflow-hidden">
+                        <div class="${isFriday ? 'bg-purple-50/70 border-purple-200' : 'bg-slate-50 border-slate-200'} px-4 py-2.5 border-b flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-slate-900 text-sm sm:text-base">${DAY_NAMES[dayKey]}</span>
+                                <span class="text-xs font-bold bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-md">${appState.teamName}</span>
+                            </div>
+                            ${getStatusBadgeHtml(sweepItem.status)}
+                        </div>
+
+                        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                            <div class="flex items-start gap-3">
+                                ${sweepItem.photo ? `
+                                    <img src="${sweepItem.photo}" onclick="openReviewModal('${dayKey}')" alt="Ảnh quét lớp" class="w-24 h-20 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0 shadow-xs">
+                                ` : `
+                                    <div class="w-24 h-20 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 shrink-0 text-[11px] text-center p-1">
+                                        <i class="fa-regular fa-image text-base mb-1"></i>
+                                        <span>Chưa chụp</span>
+                                    </div>
+                                `}
+                                <div class="space-y-1 flex-1 min-w-0">
+                                    <p class="text-xs sm:text-sm text-slate-700">
+                                        <i class="fa-solid fa-broom text-teal-600 mr-1"></i>Quét lớp: <strong class="text-slate-900 font-extrabold">${escapeHtml(sweepItem.student?.trim() || 'Chưa phân công')}</strong>
+                                    </p>
+                                    <p class="text-[11px] text-slate-500">${escapeHtml(subStaff)}</p>
+                                    ${sweepItem.submittedAt ? `<p class="text-[11px] text-blue-600 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${sweepItem.submittedAt}</p>` : ''}
+                                    ${sweepItem.monitorNote ? `<p class="text-xs text-amber-800 font-medium"><i class="fa-solid fa-pen mr-1"></i>${escapeHtml(sweepItem.monitorNote)}</p>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="sm:shrink-0">
+                                ${sweepItem.photo ? `
+                                    <button onclick="openReviewModal('${dayKey}')" class="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
+                                        Xem ảnh & Duyệt
+                                    </button>
+                                ` : `
+                                    <span class="block text-center sm:text-right text-xs text-slate-400 italic">Đang chờ nộp ảnh</span>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openReviewModal = function(dayKey) {
+            activeReviewDayKey = dayKey;
+            const sweepItem = appState.schedule[dayKey].quet_lop;
+
+            document.getElementById('review-modal-title').textContent = `Duyệt Quét lớp • ${DAY_NAMES[dayKey]} (${sweepItem.student?.trim() || 'Học sinh'})`;
+            document.getElementById('review-modal-img').src = sweepItem.photo;
+            document.getElementById('review-modal-ai').textContent = sweepItem.aiComment || `Nộp lúc ${sweepItem.submittedAt}`;
+            document.getElementById('review-note-input').value = sweepItem.monitorNote || '';
+
+            document.getElementById('review-modal').classList.replace('hidden', 'flex');
+        };
+
+        window.closeReviewModal = function() {
+            document.getElementById('review-modal').classList.replace('flex', 'hidden');
+            activeReviewDayKey = null;
+        };
+
+        window.submitReviewDecision = async function(decision) {
+            if (!activeReviewDayKey) return;
+            const sweepItem = appState.schedule[activeReviewDayKey].quet_lop;
+            const note = document.getElementById('review-note-input').value.trim();
+
+            sweepItem.status = decision;
+            sweepItem.monitorNote = note || (decision === 'approved' ? 'Sàn lớp sạch sẽ, duyệt đạt.' : 'Chưa sạch, vui lòng quét lại và chụp ảnh mới.');
+
+            closeReviewModal();
+            await saveWeekDataToCloud(decision === 'approved' ? 'Đã duyệt ĐẠT và đồng bộ sang máy học sinh!' : 'Đã gửi yêu cầu quét lại!');
+            renderMonitorView();
+        };
+
+        window.copyZaloReport = function() {
+            const rangeText = document.getElementById('week-date-range').textContent;
+            let lines = [
+                `📋 BÁO CÁO VỆ SINH QUÉT LỚP (${appState.teamName.toUpperCase()})`,
+                `Thời gian: ${rangeText}`,
+                `Xuất lúc: ${formatVietnameseDateTime(new Date())}`,
+                `--------------------------`
+            ];
+
+            ALL_DAYS.forEach(d => {
+                const dayData = appState.schedule[d];
+                const sweep = dayData.quet_lop;
+                const icon = sweep.status === 'approved' ? '✅' : (sweep.status === 'rejected' ? '❌' : (sweep.status === 'submitted' ? '⏳' : '⚪'));
+                const stText = sweep.status === 'approved' ? 'Đạt' : (sweep.status === 'rejected' ? 'Quét lại' : (sweep.status === 'submitted' ? 'Chờ duyệt' : 'Chưa chụp'));
+                const timeInfo = sweep.submittedAt ? ` [${sweep.submittedAt}]` : '';
+                lines.push(`${icon} ${DAY_NAMES[d]}: Quét lớp - ${sweep.student?.trim() || 'Chưa phân công'} (${stText})${timeInfo}`);
+                if (d === 'T6') {
+                    lines.push(`   ↳ Lau bảng: ${dayData.lau_bang?.student?.trim() || '—'} | Lau lớp: ${dayData.lau_lop?.student?.trim() || '—'}`);
+                } else {
+                    lines.push(`   ↳ Lau bảng: ${dayData.lau_bang?.student?.trim() || '—'}`);
+                }
+            });
+
+            lines.push(`--------------------------`);
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = lines.join('
+');
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép báo cáo tuần! Hãy dán (Paste) vào nhóm Zalo lớp.', 'success');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, vui lòng thử lại.', 'error');
+            }
+            document.body.removeChild(tempTextarea);
+        };
+
+        // =========================================================================
+        // 10. TIỆN ÍCH HỖ TRỢ & KHỞI CHẠY
+        // =========================================================================
+        function getStatusBadgeHtml(status) {
+            const map = {
+                approved: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> Đạt</span>`,
+                submitted: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700"><i class="fa-solid fa-clock"></i> Chờ duyệt</span>`,
+                rejected: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700"><i class="fa-solid fa-circle-xmark"></i> Quét lại</span>`,
+                pending: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600"><i class="fa-regular fa-circle"></i> Chưa chụp</span>`
+            };
+            return map[status] || map.pending;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            startLiveClock();
+            switchRole('student');
+            initFirebaseAndSync();
+        });
+    </script>
+</body>
+</html>
