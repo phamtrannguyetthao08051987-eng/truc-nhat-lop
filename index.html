@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Sổ Trực Nhật Lớp - Đồng Bộ Thời Gian Thực</title>
-    <!-- Tải Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tải Font Inter & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
@@ -23,10 +21,8 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col select-none sm:select-auto">
 
-    <!-- Thanh thông báo Toast (Thay thế alert) -->
     <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 max-w-md mx-auto sm:mx-0 pointer-events-none"></div>
 
-    <!-- Header Ứng dụng Mobile-First -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
         <div class="max-w-3xl mx-auto px-3.5 py-3 flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -37,7 +33,6 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">Sổ Trực Nhật Lớp</h1>
-                            <!-- Huy hiệu trạng thái đồng bộ đám mây -->
                             <span id="sync-status-badge" class="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                                 <i class="fa-solid fa-spinner fa-spin"></i>
                                 <span>Đang kết nối...</span>
@@ -50,14 +45,12 @@
                     </div>
                 </div>
 
-                <!-- Nút Chia sẻ link cho lớp -->
                 <button onclick="copyShareLink()" class="text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-share-nodes"></i>
                     <span>Chia sẻ lớp</span>
                 </button>
             </div>
 
-            <!-- Bộ chọn Tuần học (Dùng xuyên suốt nhiều tuần) -->
             <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
                 <button onclick="changeWeekOffset(-1)" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center text-xs active:scale-95 transition-all" title="Tuần trước">
                     <i class="fa-solid fa-chevron-left"></i>
@@ -79,7 +72,6 @@
                 </div>
             </div>
 
-            <!-- Thanh chọn 3 vai trò lớn dễ bấm một tay trên điện thoại -->
             <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
                 <button onclick="requestRoleSwitch('student')" id="btn-role-student" class="role-tab py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-teal-700 shadow-xs">
                     <i class="fa-solid fa-camera"></i>
@@ -97,25 +89,18 @@
         </div>
     </header>
 
-    <!-- Dải thông báo quy định chụp ảnh -->
     <div class="bg-gradient-to-r from-teal-600 to-blue-600 text-white py-2 px-3.5 text-xs sm:text-sm">
         <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
             <span class="font-medium truncate"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Dữ liệu đồng bộ tự động cả lớp • Chỉ chụp ảnh trực tiếp <strong>Quét lớp</strong>.</span>
         </div>
     </div>
 
-    <!-- Nội dung chính -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-3.5 py-5">
-
-        <!-- ===================================================================== -->
-        <!-- 1. GIAO DIỆN HỌC SINH TRỰC NHẬT (LIVE CAMERA VIEWFINDER QUÉT LỚP)     -->
-        <!-- ===================================================================== -->
         <section id="view-student" class="space-y-4">
-            <!-- Thanh chọn ngày trong tuần (T2 - T6) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                 <div class="flex items-center justify-between">
                     <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn ngày trực nhật:</label>
-                    <span class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full" id="student-team-badge">Tổ 2</span>
+                    <span class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full" id="student-team-badge">Tổ 1</span>
                 </div>
                 <div class="grid grid-cols-5 gap-1.5" id="student-day-pills">
                     <button onclick="selectStudentDay('T2')" data-day="T2" class="day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all">Thứ 2</button>
@@ -126,7 +111,6 @@
                 </div>
             </div>
 
-            <!-- Danh sách phân công trong ngày (T2-T5: 2 việc | T6: 3 việc) -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -134,20 +118,12 @@
                     </h2>
                     <span id="student-task-count-badge" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">2 nhiệm vụ</span>
                 </div>
-                <div id="student-roster-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <!-- Render danh sách tên học sinh được phân công -->
-                </div>
+                <div id="student-roster-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
             </div>
 
-            <!-- Khu vực CHỤP ẢNH TRỰC TIẾP (CHỈ DÀNH CHO QUÉT LỚP) -->
-            <div id="student-sweeping-card" class="bg-white rounded-2xl border-2 border-teal-500/30 shadow-md overflow-hidden">
-                <!-- Render nội dung thẻ Quét lớp & Live Camera -->
-            </div>
+            <div id="student-sweeping-card" class="bg-white rounded-2xl border-2 border-teal-500/30 shadow-md overflow-hidden"></div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- 2. GIAO DIỆN TỔ TRƯỞNG (PHÂN CÔNG T2-T5: 2 VIỆC | T6: 3 VIỆC)         -->
-        <!-- ===================================================================== -->
         <section id="view-leader" class="hidden space-y-5">
             <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -169,10 +145,7 @@
                     </div>
                 </div>
 
-                <!-- Form phân công T2 - T6 -->
-                <div id="leader-schedule-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Render bằng JS -->
-                </div>
+                <div id="leader-schedule-form" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
                 <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
                     <button onclick="saveWeeklySchedule()" id="btn-save-schedule" class="flex-1 py-3.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md transition-all flex items-center justify-center gap-2">
@@ -187,16 +160,9 @@
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- 3. GIAO DIỆN LỚP PHÓ LAO ĐỘNG (KIỂM TRA ẢNH QUÉT LỚP & GỬI ZALO)      -->
-        <!-- ===================================================================== -->
         <section id="view-monitor" class="hidden space-y-5">
-            <!-- Thống kê nhanh cả tuần -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3" id="monitor-stats-cards">
-                <!-- Render bằng JS -->
-            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3" id="monitor-stats-cards"></div>
 
-            <!-- Nút sao chép báo cáo gửi Zalo -->
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="font-extrabold text-base text-slate-900">Nghiệm thu Quét lớp (Thứ 2 - Thứ 6)</h2>
@@ -208,19 +174,11 @@
                 </button>
             </div>
 
-            <!-- Danh sách kiểm tra Quét lớp từ Thứ 2 đến Thứ 6 -->
-            <div id="monitor-days-list" class="space-y-3.5">
-                <!-- Render bằng JS -->
-            </div>
+            <div id="monitor-days-list" class="space-y-3.5"></div>
         </section>
-
     </main>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL KHUNG NGẮM CAMERA TRỰC TIẾP (LIVE VIEWFINDER - KHÔNG CHỌN TỆP)  -->
-    <!-- ===================================================================== -->
     <div id="camera-modal" class="fixed inset-0 bg-slate-950 z-50 hidden flex-col">
-        <!-- Thanh tiêu đề trên cùng của Camera -->
         <div class="px-4 py-3 bg-slate-900/90 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
@@ -231,11 +189,9 @@
             </button>
         </div>
 
-        <!-- Vùng hiển thị Video Live Stream hoặc Thông báo lỗi -->
         <div class="relative flex-1 bg-black flex items-center justify-center overflow-hidden">
             <video id="live-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
 
-            <!-- Lớp phủ thông tin ngày giờ thời gian thực trên khung ngắm -->
             <div id="camera-live-overlay" class="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
                 <span class="bg-black/65 backdrop-blur-xs text-sky-300 font-mono text-xs font-bold px-3 py-1.5 rounded-lg border border-white/10" id="camera-overlay-time">
                     ⏱ Đang lấy giờ...
@@ -245,12 +201,10 @@
                 </span>
             </div>
 
-            <!-- Khung hướng dẫn góc ngắm -->
             <div id="camera-guide-frame" class="absolute inset-6 border-2 border-white/30 rounded-2xl pointer-events-none flex items-end justify-center pb-3">
                 <span class="bg-black/55 text-white/90 text-xs px-3 py-1 rounded-full">Hướng camera bao quát sàn lớp & gầm bàn</span>
             </div>
 
-            <!-- Giao diện xử lý khi trình duyệt chặn quyền Camera -->
             <div id="camera-error-box" class="hidden absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center overflow-y-auto">
                 <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
                     <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto text-2xl">
@@ -277,7 +231,6 @@
                             <span>Thử cấp quyền Camera lại</span>
                         </button>
 
-                        <!-- Nút chế độ thử nghiệm tạo ảnh mẫu có đóng dấu giờ -->
                         <button onclick="captureSimulatedTestPhoto()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/30 font-semibold text-xs flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-flask"></i>
                             <span>Chế độ chụp thử nghiệm (Tạo ảnh mẫu có đóng dấu giờ)</span>
@@ -287,13 +240,11 @@
             </div>
         </div>
 
-        <!-- Thanh điều khiển nút chụp tròn to ở giữa -->
         <div id="camera-controls-bar" class="px-6 py-5 bg-slate-950 border-t border-slate-800 flex items-center justify-between shrink-0">
             <button onclick="switchCameraFacingMode()" class="w-12 h-12 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg" title="Đổi camera trước/sau">
                 <i class="fa-solid fa-camera-rotate"></i>
             </button>
 
-            <!-- Nút bấm Chụp ảnh ngay tròn to ở giữa -->
             <button onclick="captureFrameFromLiveVideo()" class="group relative flex flex-col items-center justify-center focus:outline-none">
                 <div class="w-20 h-20 rounded-full border-4 border-white p-1.5 flex items-center justify-center transition-transform active:scale-90 shadow-lg">
                     <div class="w-full h-full rounded-full bg-white group-hover:bg-teal-400 transition-colors flex items-center justify-center">
@@ -309,9 +260,6 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL XEM TRƯỚC ẢNH ĐÃ CHỤP + ĐÓNG DẤU THỜI GIAN + XÁC NHẬN GỬI       -->
-    <!-- ===================================================================== -->
     <div id="preview-submit-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
             <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
@@ -325,20 +273,16 @@
             </div>
 
             <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-                <!-- Ảnh đã đóng dấu watermark ngày giờ -->
                 <div class="relative rounded-xl overflow-hidden border-2 border-teal-500 shadow-sm">
                     <img id="watermarked-preview-img" src="" alt="Ảnh đã đóng dấu ngày giờ" class="w-full h-auto block">
                 </div>
 
-                <!-- Thông báo xác thực thời gian chụp -->
                 <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5">
                     <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-800 mb-1">
                         <i class="fa-solid fa-shield-check"></i>
                         <span>XÁC THỰC ẢNH CHỤP TRỰC TIẾP</span>
                     </div>
-                    <div id="ai-check-content" class="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                        <!-- Thông tin xác nhận -->
-                    </div>
+                    <div id="ai-check-content" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
                 </div>
             </div>
 
@@ -355,9 +299,6 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL XÁC THỰC MÃ PIN (1111: TỔ TRƯỞNG | 2222: LỚP PHÓ LAO ĐỘNG)      -->
-    <!-- ===================================================================== -->
     <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-100">
             <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 text-xl">
@@ -376,9 +317,6 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- MODAL NGHIỆM THU CỦA LỚP PHÓ LAO ĐỘNG                                 -->
-    <!-- ===================================================================== -->
     <div id="review-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
             <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
@@ -413,7 +351,6 @@
         </div>
     </div>
 
-    <!-- Modal Xác nhận Làm mới dữ liệu tuần -->
     <div id="reset-week-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl">
             <h3 class="font-extrabold text-base text-slate-900 mb-2">Làm mới dữ liệu tuần này?</h3>
@@ -425,20 +362,13 @@
         </div>
     </div>
 
-    <!-- Canvas ẩn dùng để chụp frame từ video & đóng dấu Watermark -->
     <canvas id="watermark-canvas" class="hidden"></canvas>
 
-    <!-- ===================================================================== -->
-    <!-- KỊCH BẢN FIREBASE FIRESTORE REALTIME + LOGIC ỨNG DỤNG                 -->
-    <!-- ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
-        // 1. CẤU HÌNH FIREBASE CHÍNH THỨC CỦA LỚP
-        // =========================================================================
         const firebaseConfig = {
             apiKey: "AIzaSyBYIUkR4_EZFT8s9N6GjhC3RgkbBCHdnX8",
             authDomain: "truc-nhat-lop.firebaseapp.com",
@@ -454,23 +384,9 @@
         let currentUser = null;
         let unsubscribeWeekSnapshot = null;
 
-        // =========================================================================
-        // 2. CẤU HÌNH HỆ THỐNG & QUẢN LÝ TUẦN HỌC
-        // =========================================================================
-        const PINS = {
-            leader: '1111',
-            monitor: '2222'
-        };
-
+        const PINS = { leader: '1111', monitor: '2222' };
         const ALL_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
-
-        const DAY_NAMES = {
-            T2: 'Thứ Hai',
-            T3: 'Thứ Ba',
-            T4: 'Thứ Tư',
-            T5: 'Thứ Năm',
-            T6: 'Thứ Sáu'
-        };
+        const DAY_NAMES = { T2: 'Thứ Hai', T3: 'Thứ Ba', T4: 'Thứ Tư', T5: 'Thứ Năm', T6: 'Thứ Sáu' };
 
         const ALL_TASKS = {
             quet_lop: { id: 'quet_lop', label: 'Quét lớp', icon: 'fa-broom', badgeBg: 'bg-teal-50 text-teal-800 border-teal-200' },
@@ -536,7 +452,7 @@
             }
         }
 
-        function createDefaultWeekData(isCurrentWeek = false) {
+        function createDefaultWeekData() {
             return {
                 teamName: 'Tổ 1',
                 schedule: {
@@ -549,7 +465,7 @@
             };
         }
 
-        let appState = createDefaultWeekData(true);
+        let appState = createDefaultWeekData();
         let currentRole = 'student';
         let selectedStudentDay = detectInitialDayKey();
         let pendingRoleTarget = null;
@@ -561,9 +477,6 @@
         let latestAiComment = '';
         let activeReviewDayKey = null;
 
-        // =========================================================================
-        // 3. KẾT NỐI FIRESTORE REALTIME CHO CẢ LỚP
-        // =========================================================================
         function setSyncBadge(state) {
             const badge = document.getElementById('sync-status-badge');
             if (!badge) return;
@@ -620,7 +533,7 @@
                         setSyncBadge('synced');
                         renderCurrentRoleView();
                     } else {
-                        const initialData = createDefaultWeekData(weekOffset === 0);
+                        const initialData = createDefaultWeekData();
                         appState = initialData;
                         renderCurrentRoleView();
                         try {
@@ -643,7 +556,7 @@
         }
 
         function normalizeWeekData(raw) {
-            const base = createDefaultWeekData(false);
+            const base = createDefaultWeekData();
             base.teamName = raw.teamName || 'Tổ 1';
             if (raw.schedule) {
                 ALL_DAYS.forEach(d => {
@@ -694,9 +607,6 @@
             subscribeToCurrentWeekDoc();
         };
 
-        // =========================================================================
-        // 4. ĐỒNG HỒ THỜI GIAN THỰC, CHIA SẺ LINK & THÔNG BÁO TOAST
-        // =========================================================================
         function formatVietnameseDateTime(date = new Date()) {
             const pad = (n) => String(n).padStart(2, '0');
             const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
@@ -756,9 +666,6 @@
             }, 3800);
         }
 
-        // =========================================================================
-        // 5. CHUYỂN ĐỔI VAI TRÒ & MÃ PIN
-        // =========================================================================
         window.requestRoleSwitch = function(targetRole) {
             if (targetRole === currentRole) return;
             if (targetRole === 'student') {
@@ -838,9 +745,6 @@
             if (currentRole === 'monitor') renderMonitorView();
         }
 
-        // =========================================================================
-        // 6. VAI TRÒ 1: TỔ TRƯỞNG (T2-T5: QUÉT LỚP, LAU BẢNG | T6: THÊM LAU LỚP)
-        // =========================================================================
         function renderLeaderView() {
             document.getElementById('leader-team-select').value = appState.teamName || 'Tổ 1';
             const container = document.getElementById('leader-schedule-form');
@@ -909,14 +813,11 @@
 
         window.executeResetWeekData = async function() {
             document.getElementById('reset-week-modal').classList.replace('flex', 'hidden');
-            appState = createDefaultWeekData(false);
+            appState = createDefaultWeekData();
             await saveWeekDataToCloud('Đã làm mới toàn bộ dữ liệu tuần này!');
             renderCurrentRoleView();
         };
 
-        // =========================================================================
-        // 7. VAI TRÒ 2: HỌC SINH TRỰC NHẬT (CHỈ CHỤP ẢNH QUÉT LỚP QUA LIVE CAMERA)
-        // =========================================================================
         function detectInitialDayKey() {
             const dayIdx = new Date().getDay();
             const map = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6' };
@@ -1004,7 +905,6 @@
                         </div>
                     `}
 
-                    <!-- Nút mở khung ngắm Live Camera -->
                     <button onclick="openLiveCameraModal()" class="w-full py-4 px-4 rounded-xl font-extrabold text-sm sm:text-base transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 shadow-md ${needsAction ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'}">
                         <i class="fa-solid fa-camera text-lg"></i>
                         <span>${sweepItem.status === 'rejected' ? 'Mở Camera chụp lại Quét lớp' : (sweepItem.photo ? 'Chụp lại ảnh Quét lớp mới' : 'Mở Camera trực tiếp chụp Quét lớp')}</span>
@@ -1013,9 +913,6 @@
             `;
         }
 
-        // =========================================================================
-        // 8. HỆ THỐNG LIVE CAMERA VIEWFINDER (getUserMedia - CHỐNG ẢNH CŨ 100%)
-        // =========================================================================
         window.openLiveCameraModal = async function() {
             const modal = document.getElementById('camera-modal');
             const titleEl = document.getElementById('camera-modal-title');
@@ -1245,9 +1142,6 @@
             }
         };
 
-        // =========================================================================
-        // 9. VAI TRÒ 3: LỚP PHÓ LAO ĐỘNG (DUYỆT ẢNH QUÉT LỚP & SAO CHÉP ZALO)
-        // =========================================================================
         function renderMonitorView() {
             let totalDays = ALL_DAYS.length;
             let approvedCount = 0;
@@ -1367,6 +1261,7 @@
 
         window.copyZaloReport = function() {
             const rangeText = document.getElementById('week-date-range').textContent;
+            const nl = String.fromCharCode(10);
             let lines = [
                 `📋 BÁO CÁO VỆ SINH QUÉT LỚP (${appState.teamName.toUpperCase()})`,
                 `Thời gian: ${rangeText}`,
@@ -1391,8 +1286,7 @@
             lines.push(`--------------------------`);
 
             const tempTextarea = document.createElement('textarea');
-            tempTextarea.value = lines.join('
-');
+            tempTextarea.value = lines.join(nl);
             document.body.appendChild(tempTextarea);
             tempTextarea.select();
             try {
@@ -1404,9 +1298,6 @@
             document.body.removeChild(tempTextarea);
         };
 
-        // =========================================================================
-        // 10. TIỆN ÍCH HỖ TRỢ & KHỞI CHẠY
-        // =========================================================================
         function getStatusBadgeHtml(status) {
             const map = {
                 approved: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-solid fa-circle-check"></i> Đạt</span>`,
