@@ -91,7 +91,7 @@
 
     <div class="bg-gradient-to-r from-teal-600 to-blue-600 text-white py-2 px-3.5 text-xs sm:text-sm">
         <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-            <span class="font-medium truncate"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Dữ liệu đồng bộ tự động cả lớp • Chỉ chụp ảnh trực tiếp <strong>Quét lớp</strong>.</span>
+            <span class="font-medium truncate"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Đồng bộ tự động cả lớp • Chụp đủ <strong>3 góc Quét lớp</strong>.</span>
         </div>
     </div>
 
@@ -166,7 +166,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="font-extrabold text-base text-slate-900">Nghiệm thu Quét lớp (Thứ 2 - Thứ 6)</h2>
-                    <p class="text-xs text-slate-500">Kiểm tra ảnh chụp trực tiếp có đóng dấu ngày giờ trước khi duyệt.</p>
+                    <p class="text-xs text-slate-500">Kiểm tra đủ 3 góc ảnh trước khi duyệt. Nếu chưa đạt, bắt buộc ghi lý do.</p>
                 </div>
                 <button onclick="copyZaloReport()" class="w-full sm:w-auto py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2">
                     <i class="fa-regular fa-copy text-base"></i>
@@ -178,11 +178,12 @@
         </section>
     </main>
 
+    <!-- MODAL CAMERA TRỰC TIẾP (DÙNG CHUNG CHO HỌC SINH & LỚP PHÓ) -->
     <div id="camera-modal" class="fixed inset-0 bg-slate-950 z-50 hidden flex-col">
         <div class="px-4 py-3 bg-slate-900/90 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
             <div class="flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                <span class="font-bold text-sm" id="camera-modal-title">Camera Trực Tiếp • Quét lớp</span>
+                <span class="font-bold text-sm" id="camera-modal-title">Camera Trực Tiếp</span>
             </div>
             <button onclick="closeLiveCameraModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
                 <i class="fa-solid fa-xmark text-lg"></i>
@@ -202,7 +203,7 @@
             </div>
 
             <div id="camera-guide-frame" class="absolute inset-6 border-2 border-white/30 rounded-2xl pointer-events-none flex items-end justify-center pb-3">
-                <span class="bg-black/55 text-white/90 text-xs px-3 py-1 rounded-full">Hướng camera bao quát sàn lớp & gầm bàn</span>
+                <span id="camera-guide-label" class="bg-black/65 text-white/95 text-xs px-3 py-1.5 rounded-full font-semibold">Hướng camera rõ ràng</span>
             </div>
 
             <div id="camera-error-box" class="hidden absolute inset-0 bg-slate-900/95 p-5 flex flex-col items-center justify-center text-center overflow-y-auto">
@@ -230,11 +231,6 @@
                             <i class="fa-solid fa-rotate"></i>
                             <span>Thử cấp quyền Camera lại</span>
                         </button>
-
-                        <button onclick="captureSimulatedTestPhoto()" class="w-full py-2.5 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-emerald-300 border border-emerald-500/30 font-semibold text-xs flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-flask"></i>
-                            <span>Chế độ chụp thử nghiệm (Tạo ảnh mẫu có đóng dấu giờ)</span>
-                        </button>
                     </div>
                 </div>
             </div>
@@ -260,45 +256,7 @@
         </div>
     </div>
 
-    <div id="preview-submit-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
-            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
-                    <span id="preview-modal-title">Xác nhận ảnh Quét lớp</span>
-                </h3>
-                <button onclick="closePreviewSubmitModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-                <div class="relative rounded-xl overflow-hidden border-2 border-teal-500 shadow-sm">
-                    <img id="watermarked-preview-img" src="" alt="Ảnh đã đóng dấu ngày giờ" class="w-full h-auto block">
-                </div>
-
-                <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5">
-                    <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-800 mb-1">
-                        <i class="fa-solid fa-shield-check"></i>
-                        <span>XÁC THỰC ẢNH CHỤP TRỰC TIẾP</span>
-                    </div>
-                    <div id="ai-check-content" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
-                </div>
-            </div>
-
-            <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex gap-2">
-                <button onclick="retakeLivePhoto()" class="flex-1 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-100 flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-camera-rotate"></i>
-                    <span>Chụp lại</span>
-                </button>
-                <button onclick="submitCapturedReport()" id="btn-submit-photo-cloud" class="flex-[1.5] py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                    <span>Gửi lên đám mây ngay</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
+    <!-- MODAL XÁC THỰC MÃ PIN (ĐÃ XÓA GỢI Ý MẬT KHẨU) -->
     <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-100">
             <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 text-xl">
@@ -307,8 +265,7 @@
             <h3 id="pin-modal-title" class="text-center font-extrabold text-lg text-slate-900">Xác thực vai trò</h3>
             <p id="pin-modal-desc" class="text-center text-xs text-slate-500 mt-1 mb-4">Nhập mã PIN gồm 4 chữ số</p>
             
-            <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-extrabold py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 mb-2">
-            <p id="pin-hint" class="text-center text-xs text-teal-800 bg-teal-50 py-1.5 px-2 rounded-lg mb-4 font-semibold"></p>
+            <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full text-center text-2xl tracking-[0.5em] font-extrabold py-3 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 mb-5">
 
             <div class="flex gap-2">
                 <button onclick="closePinModal()" class="flex-1 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold text-sm hover:bg-slate-50">Hủy</button>
@@ -317,6 +274,7 @@
         </div>
     </div>
 
+    <!-- MODAL NGHIỆM THU CỦA LỚP PHÓ LAO ĐỘNG (CÓ CHỤP ẢNH CHỖ CHƯA SẠCH) -->
     <div id="review-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
             <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
@@ -325,17 +283,34 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div class="p-4 overflow-y-auto space-y-3.5">
-                <img id="review-modal-img" src="" alt="Ảnh báo cáo quét lớp" class="w-full rounded-xl border border-slate-200 shadow-xs">
+            <div class="p-4 overflow-y-auto space-y-4">
+                <div>
+                    <p class="text-xs font-bold text-slate-600 mb-2">3 góc ảnh học sinh đã nộp:</p>
+                    <div id="review-modal-photos-grid" class="grid grid-cols-1 gap-2.5"></div>
+                </div>
                 
-                <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs sm:text-sm">
-                    <p class="font-bold text-emerald-800 mb-1"><i class="fa-solid fa-clock mr-1"></i>Trạng thái nộp bài:</p>
-                    <p id="review-modal-ai" class="text-slate-700"></p>
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs sm:text-sm">
+                    <p class="font-bold text-blue-800 mb-0.5"><i class="fa-solid fa-clock mr-1"></i>Thời gian nộp:</p>
+                    <p id="review-modal-time" class="text-slate-700"></p>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú của Lớp phó lao động:</label>
-                    <input type="text" id="review-note-input" placeholder="Nhập nhận xét hoặc lý do yêu cầu quét lại..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <div class="border-t border-slate-200 pt-3 space-y-2.5">
+                    <label class="block text-xs font-bold text-slate-700">Lý do / Ghi chú của Lớp phó lao động <span class="text-rose-600">(bắt buộc nếu yêu cầu quét lại)</span>:</label>
+                    <textarea id="review-note-input" rows="2" placeholder="Ví dụ: Còn giấy vụn dưới gầm bàn tổ 2, góc cuối lớp chưa quét sạch..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+
+                    <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-rose-800"><i class="fa-solid fa-camera mr-1"></i>Ảnh minh chứng chỗ chưa sạch (tùy chọn):</span>
+                            <button onclick="openMonitorIssueCamera()" type="button" class="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                                <i class="fa-solid fa-camera"></i>
+                                <span>Chụp chỗ bẩn</span>
+                            </button>
+                        </div>
+                        <div id="review-issue-photo-preview" class="hidden">
+                            <img id="review-issue-photo-img" src="" class="w-full rounded-lg border border-rose-300">
+                            <button onclick="clearMonitorIssuePhoto()" type="button" class="text-[11px] text-rose-700 font-bold underline mt-1">Xóa ảnh này</button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex gap-2">
@@ -384,9 +359,17 @@
         let currentUser = null;
         let unsubscribeWeekSnapshot = null;
 
-        const PINS = { leader: '1111', monitor: '2222' };
+        // BẠN CÓ THỂ ĐỔI 2 MÃ PIN BÍ MẬT TẠI ĐÂY:
+        const PINS = { leader: 'T1t0', monitor: 'L1p0' };
+
         const ALL_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
         const DAY_NAMES = { T2: 'Thứ Hai', T3: 'Thứ Ba', T4: 'Thứ Tư', T5: 'Thứ Năm', T6: 'Thứ Sáu' };
+
+        const PHOTO_ANGLES = [
+            { index: 0, label: 'Góc 1: Đầu lớp & bục giảng' },
+            { index: 1, label: 'Góc 2: Lối đi giữa & dãy bàn' },
+            { index: 2, label: 'Góc 3: Cuối lớp & sọt rác' }
+        ];
 
         const ALL_TASKS = {
             quet_lop: { id: 'quet_lop', label: 'Quét lớp', icon: 'fa-broom', badgeBg: 'bg-teal-50 text-teal-800 border-teal-200' },
@@ -452,15 +435,27 @@
             }
         }
 
+        function createDefaultSweepObj() {
+            return {
+                student: '',
+                status: 'pending',
+                photos: ['', '', ''],
+                photo: '',
+                submittedAt: '',
+                monitorNote: '',
+                monitorIssuePhoto: ''
+            };
+        }
+
         function createDefaultWeekData() {
             return {
                 teamName: 'Tổ 1',
                 schedule: {
-                    T2: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
-                    T3: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
-                    T4: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
-                    T5: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' } },
-                    T6: { quet_lop: { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' }, lau_bang: { student: '' }, lau_lop: { student: '' } }
+                    T2: { quet_lop: createDefaultSweepObj(), lau_bang: { student: '' } },
+                    T3: { quet_lop: createDefaultSweepObj(), lau_bang: { student: '' } },
+                    T4: { quet_lop: createDefaultSweepObj(), lau_bang: { student: '' } },
+                    T5: { quet_lop: createDefaultSweepObj(), lau_bang: { student: '' } },
+                    T6: { quet_lop: createDefaultSweepObj(), lau_bang: { student: '' }, lau_lop: { student: '' } }
                 }
             };
         }
@@ -472,10 +467,20 @@
 
         let mediaStream = null;
         let currentFacingMode = 'environment';
-        let latestCapturedDataUrl = '';
-        let latestCapturedTimestamp = '';
-        let latestAiComment = '';
+        let cameraCaptureTarget = null; // { mode: 'student', slotIndex: 0 } hoặc { mode: 'monitor_issue' }
+        let draftStudentPhotos = ['', '', ''];
         let activeReviewDayKey = null;
+        let tempMonitorIssuePhoto = '';
+
+        function getDayPhotos(sweepItem) {
+            if (Array.isArray(sweepItem.photos) && sweepItem.photos.length === 3) {
+                return sweepItem.photos;
+            }
+            if (sweepItem.photo) {
+                return [sweepItem.photo, '', ''];
+            }
+            return ['', '', ''];
+        }
 
         function setSyncBadge(state) {
             const badge = document.getElementById('sync-status-badge');
@@ -508,7 +513,7 @@
             } catch (error) {
                 console.error('Lỗi khởi tạo Firebase:', error);
                 setSyncBadge('offline');
-                showToast('Không thể kết nối máy chủ. Hãy kiểm tra lại bước bật Anonymous Auth & Firestore Test Mode.', 'warning');
+                showToast('Không thể kết nối máy chủ Firebase.', 'warning');
             }
         }
 
@@ -530,11 +535,13 @@
                     if (snapshot.exists()) {
                         const data = snapshot.data();
                         appState = normalizeWeekData(data);
+                        draftStudentPhotos = [...getDayPhotos(appState.schedule[selectedStudentDay].quet_lop)];
                         setSyncBadge('synced');
                         renderCurrentRoleView();
                     } else {
                         const initialData = createDefaultWeekData();
                         appState = initialData;
+                        draftStudentPhotos = ['', '', ''];
                         renderCurrentRoleView();
                         try {
                             await setDoc(weekDocRef, {
@@ -562,6 +569,14 @@
                 ALL_DAYS.forEach(d => {
                     if (raw.schedule[d]) {
                         base.schedule[d] = { ...base.schedule[d], ...raw.schedule[d] };
+                        if (base.schedule[d].quet_lop) {
+                            const s = base.schedule[d].quet_lop;
+                            base.schedule[d].quet_lop = {
+                                ...createDefaultSweepObj(),
+                                ...s,
+                                photos: getDayPhotos(s)
+                            };
+                        }
                     }
                 });
             }
@@ -589,7 +604,7 @@
             } catch (err) {
                 console.error('Lỗi lưu Firestore:', err);
                 setSyncBadge('offline');
-                showToast('Lỗi lưu dữ liệu lên đám mây. Vui lòng kiểm tra kết nối mạng.', 'error');
+                showToast('Lỗi lưu dữ liệu. Dung lượng ảnh có thể vượt giới hạn mạng, hãy thử chụp lại.', 'error');
                 return false;
             }
         }
@@ -677,18 +692,15 @@
             const modal = document.getElementById('pin-modal');
             const title = document.getElementById('pin-modal-title');
             const desc = document.getElementById('pin-modal-desc');
-            const hint = document.getElementById('pin-hint');
             const input = document.getElementById('pin-input');
 
             input.value = '';
             if (targetRole === 'leader') {
                 title.textContent = 'Đăng nhập Tổ trưởng';
-                desc.textContent = 'Nhập mã PIN để phân công trực nhật Thứ 2 - Thứ 6';
-                hint.textContent = 'Mã PIN Tổ trưởng: 1111';
+                desc.textContent = 'Nhập mã PIN 4 số của Tổ trưởng để phân công lịch';
             } else {
                 title.textContent = 'Đăng nhập Lớp phó lao động';
-                desc.textContent = 'Nhập mã PIN để kiểm tra ảnh Quét lớp';
-                hint.textContent = 'Mã PIN Lớp phó lao động: 2222';
+                desc.textContent = 'Nhập mã PIN 4 số của Lớp phó LĐ để duyệt ảnh';
             }
 
             modal.classList.replace('hidden', 'flex');
@@ -766,7 +778,7 @@
                             ${dayTasks.map(task => `
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">
-                                        <i class="fa-solid ${task.icon} ${task.id === 'quet_lop' ? 'text-teal-600' : (isFriday ? 'text-purple-600' : 'text-blue-600')} mr-1.5"></i>${task.label}${task.id === 'quet_lop' ? ' <span class="text-teal-700">(Chụp ảnh)</span>' : ''}:
+                                        <i class="fa-solid ${task.icon} ${task.id === 'quet_lop' ? 'text-teal-600' : (isFriday ? 'text-purple-600' : 'text-blue-600')} mr-1.5"></i>${task.label}${task.id === 'quet_lop' ? ' <span class="text-teal-700">(Chụp 3 góc)</span>' : ''}:
                                     </label>
                                     <input type="text" 
                                         id="input-${dayKey}-${task.id}" 
@@ -795,7 +807,7 @@
                     const inputEl = document.getElementById(`input-${dayKey}-${task.id}`);
                     if (inputEl) {
                         if (!appState.schedule[dayKey][task.id]) {
-                            appState.schedule[dayKey][task.id] = { student: '' };
+                            appState.schedule[dayKey][task.id] = task.id === 'quet_lop' ? createDefaultSweepObj() : { student: '' };
                         }
                         appState.schedule[dayKey][task.id].student = inputEl.value.trim();
                     }
@@ -814,6 +826,7 @@
         window.executeResetWeekData = async function() {
             document.getElementById('reset-week-modal').classList.replace('flex', 'hidden');
             appState = createDefaultWeekData();
+            draftStudentPhotos = ['', '', ''];
             await saveWeekDataToCloud('Đã làm mới toàn bộ dữ liệu tuần này!');
             renderCurrentRoleView();
         };
@@ -826,6 +839,7 @@
 
         window.selectStudentDay = function(dayKey) {
             selectedStudentDay = dayKey;
+            draftStudentPhotos = [...getDayPhotos(appState.schedule[dayKey].quet_lop)];
             renderStudentView();
         };
 
@@ -835,11 +849,9 @@
 
             document.querySelectorAll('.day-pill').forEach(btn => {
                 const isSelected = btn.getAttribute('data-day') === selectedStudentDay;
-                if (isSelected) {
-                    btn.className = 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-teal-600 bg-teal-600 text-white shadow-xs transition-all';
-                } else {
-                    btn.className = 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all';
-                }
+                btn.className = isSelected
+                    ? 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-teal-600 bg-teal-600 text-white shadow-xs transition-all'
+                    : 'day-pill py-2.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-all';
             });
 
             const dayData = appState.schedule[selectedStudentDay];
@@ -861,17 +873,18 @@
                 `;
             }).join('');
 
-            const sweepItem = dayData.quet_lop || { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' };
+            const sweepItem = dayData.quet_lop || createDefaultSweepObj();
             const statusBadge = getStatusBadgeHtml(sweepItem.status);
-            const needsAction = sweepItem.status === 'pending' || sweepItem.status === 'rejected';
+            const capturedCount = draftStudentPhotos.filter(Boolean).length;
+            const isAllCaptured = capturedCount === 3;
 
             document.getElementById('student-sweeping-card').innerHTML = `
                 <div class="bg-gradient-to-r from-teal-600 to-blue-600 px-4 py-3 text-white flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-broom text-base"></i>
-                        <span class="font-extrabold text-sm sm:text-base">Chụp ảnh Quét lớp • ${DAY_NAMES[selectedStudentDay]}</span>
+                        <span class="font-extrabold text-sm sm:text-base">Báo cáo Quét lớp (3 góc) • ${DAY_NAMES[selectedStudentDay]}</span>
                     </div>
-                    <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">Bắt buộc</span>
+                    <span class="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">${capturedCount}/3 ảnh</span>
                 </div>
 
                 <div class="p-4 sm:p-5 space-y-4">
@@ -883,69 +896,97 @@
                         ${statusBadge}
                     </div>
 
-                    ${sweepItem.photo ? `
-                        <div class="space-y-2.5">
-                            <div class="rounded-xl overflow-hidden border border-slate-200 relative">
-                                <img src="${sweepItem.photo}" alt="Ảnh quét lớp" class="w-full h-52 sm:h-60 object-cover">
-                                <span class="absolute bottom-2 left-2 bg-black/75 text-white text-[11px] px-2.5 py-1 rounded-lg font-mono">
-                                    Nộp lúc: ${sweepItem.submittedAt}
-                                </span>
+                    ${sweepItem.status === 'rejected' ? `
+                        <div class="bg-rose-50 border-2 border-rose-200 rounded-xl p-3.5 space-y-2.5">
+                            <div class="flex items-center gap-1.5 text-rose-700 font-extrabold text-xs sm:text-sm">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span>Lớp phó LĐ yêu cầu quét lại:</span>
                             </div>
-                            ${sweepItem.monitorNote ? `
-                                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-900">
-                                    <strong><i class="fa-solid fa-comment-dots mr-1"></i>Lớp phó LĐ:</strong> ${escapeHtml(sweepItem.monitorNote)}
+                            <p class="text-xs sm:text-sm text-rose-900 font-semibold">${escapeHtml(sweepItem.monitorNote || 'Vui lòng quét lại sạch sẽ.')}</p>
+                            ${sweepItem.monitorIssuePhoto ? `
+                                <div class="space-y-1">
+                                    <p class="text-[11px] font-bold text-rose-700">Ảnh vị trí chưa sạch do Lớp phó chụp:</p>
+                                    <img src="${sweepItem.monitorIssuePhoto}" alt="Chỗ chưa sạch" class="w-full rounded-lg border border-rose-300 shadow-xs">
                                 </div>
                             ` : ''}
                         </div>
-                    ` : `
-                        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl py-6 px-4 text-center text-slate-500 space-y-1">
-                            <i class="fa-solid fa-video text-2xl text-teal-600 mb-1"></i>
-                            <p class="text-xs sm:text-sm font-semibold text-slate-700">Chưa có ảnh chụp sàn lớp sau khi quét</p>
-                            <p class="text-[11px] text-slate-400">Bấm nút bên dưới để mở khung ngắm Camera trực tiếp (không chọn ảnh cũ)</p>
+                    ` : (sweepItem.monitorNote && sweepItem.status === 'approved' ? `
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs sm:text-sm text-emerald-900">
+                            <strong><i class="fa-solid fa-comment-check mr-1"></i>Lớp phó LĐ:</strong> ${escapeHtml(sweepItem.monitorNote)}
                         </div>
-                    `}
+                    ` : '')}
 
-                    <button onclick="openLiveCameraModal()" class="w-full py-4 px-4 rounded-xl font-extrabold text-sm sm:text-base transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 shadow-md ${needsAction ? 'bg-teal-600 hover:bg-teal-700 text-white' : 'bg-slate-800 hover:bg-slate-900 text-white'}">
-                        <i class="fa-solid fa-camera text-lg"></i>
-                        <span>${sweepItem.status === 'rejected' ? 'Mở Camera chụp lại Quét lớp' : (sweepItem.photo ? 'Chụp lại ảnh Quét lớp mới' : 'Mở Camera trực tiếp chụp Quét lớp')}</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        ${PHOTO_ANGLES.map(angle => {
+                            const imgData = draftStudentPhotos[angle.index];
+                            return `
+                                <div class="border ${imgData ? 'border-teal-400 bg-teal-50/30' : 'border-dashed border-slate-300 bg-slate-50'} rounded-xl p-2.5 flex flex-col gap-2">
+                                    <span class="text-[11px] font-extrabold text-slate-700 leading-tight">${angle.label}</span>
+                                    ${imgData ? `
+                                        <div class="relative rounded-lg overflow-hidden border border-slate-200 aspect-4/3 bg-black">
+                                            <img src="${imgData}" class="w-full h-full object-cover">
+                                        </div>
+                                        <button onclick="openStudentAngleCamera(${angle.index})" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1">
+                                            <i class="fa-solid fa-camera-rotate"></i>
+                                            <span>Chụp lại</span>
+                                        </button>
+                                    ` : `
+                                        <div class="rounded-lg bg-white border border-slate-200 aspect-4/3 flex flex-col items-center justify-center text-slate-400 text-[11px]">
+                                            <i class="fa-solid fa-camera text-xl mb-1 text-teal-600/70"></i>
+                                            <span>Chưa chụp</span>
+                                        </div>
+                                        <button onclick="openStudentAngleCamera(${angle.index})" class="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center gap-1">
+                                            <i class="fa-solid fa-camera"></i>
+                                            <span>Mở Camera</span>
+                                        </button>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <button onclick="submitAllThreePhotos()" id="btn-submit-3-photos" ${isAllCaptured ? '' : 'disabled'} class="w-full py-4 px-4 rounded-xl font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-md ${isAllCaptured ? 'bg-teal-600 hover:bg-teal-700 text-white active:scale-[0.98]' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+                        <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                        <span>${isAllCaptured ? 'Gửi đủ 3 ảnh lên đám mây ngay' : `Hãy chụp đủ 3 góc (${capturedCount}/3) để gửi`}</span>
                     </button>
                 </div>
             `;
         }
 
-        window.openLiveCameraModal = async function() {
-            const modal = document.getElementById('camera-modal');
-            const titleEl = document.getElementById('camera-modal-title');
-            const errorBox = document.getElementById('camera-error-box');
-            const controlsBar = document.getElementById('camera-controls-bar');
-            const guideFrame = document.getElementById('camera-guide-frame');
-            const liveOverlay = document.getElementById('camera-live-overlay');
+        window.openStudentAngleCamera = async function(slotIndex) {
+            cameraCaptureTarget = { mode: 'student', slotIndex };
+            const angle = PHOTO_ANGLES[slotIndex];
+            await openCameraModal(`Camera Trực Tiếp • ${angle.label}`, `Hướng camera rõ ${angle.label.toLowerCase()}`);
+        };
 
-            titleEl.textContent = `Camera Trực Tiếp • Quét lớp (${DAY_NAMES[selectedStudentDay]})`;
-            errorBox.classList.add('hidden');
-            controlsBar.classList.remove('hidden');
-            guideFrame.classList.remove('hidden');
-            liveOverlay.classList.remove('hidden');
+        window.openMonitorIssueCamera = async function() {
+            cameraCaptureTarget = { mode: 'monitor_issue' };
+            await openCameraModal('Chụp chỗ chưa sạch', 'Hướng camera rõ vị trí còn rác / bẩn');
+        };
+
+        async function openCameraModal(titleText, guideText) {
+            const modal = document.getElementById('camera-modal');
+            document.getElementById('camera-modal-title').textContent = titleText;
+            document.getElementById('camera-guide-label').textContent = guideText;
+            document.getElementById('camera-error-box').classList.add('hidden');
+            document.getElementById('camera-controls-bar').classList.remove('hidden');
+            document.getElementById('camera-guide-frame').classList.remove('hidden');
+            document.getElementById('camera-live-overlay').classList.remove('hidden');
 
             modal.classList.replace('hidden', 'flex');
             await startCameraStream();
-        };
+        }
 
         async function startCameraStream() {
             stopCameraStream();
             const videoEl = document.getElementById('live-video');
             const errorBox = document.getElementById('camera-error-box');
             const errorReason = document.getElementById('camera-error-reason');
-            const controlsBar = document.getElementById('camera-controls-bar');
-            const guideFrame = document.getElementById('camera-guide-frame');
-            const liveOverlay = document.getElementById('camera-live-overlay');
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 errorReason.textContent = 'Trình duyệt này không hỗ trợ bật Camera trực tiếp. Hãy mở trang bằng Chrome hoặc Safari.';
                 errorBox.classList.remove('hidden');
-                controlsBar.classList.add('hidden');
-                guideFrame.classList.add('hidden');
-                liveOverlay.classList.add('hidden');
+                document.getElementById('camera-controls-bar').classList.add('hidden');
                 return;
             }
 
@@ -953,7 +994,7 @@
                 mediaStream = await navigator.mediaDevices.getUserMedia({
                     video: {
                         facingMode: currentFacingMode,
-                        width: { ideal: 1280 },
+                        width: { ideal: 960 },
                         height: { ideal: 720 }
                     },
                     audio: false
@@ -962,17 +1003,9 @@
                 await videoEl.play();
             } catch (err) {
                 console.warn('Lỗi truy cập Camera:', err);
-                if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
-                    errorReason.textContent = 'Trình duyệt đang chặn quyền Camera. Nếu bạn đang mở link trong Zalo, hãy bấm dấu 3 chấm góc trên phải chọn "Mở bằng trình duyệt" (Chrome/Safari) rồi chọn Cho phép.';
-                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-                    errorReason.textContent = 'Không tìm thấy thiết bị Camera trên máy của bạn.';
-                } else {
-                    errorReason.textContent = `Không thể khởi động Camera (${err.name || 'Lỗi thiết bị'}).`;
-                }
+                errorReason.textContent = 'Trình duyệt đang chặn quyền Camera. Nếu đang mở trong Zalo, hãy bấm dấu 3 chấm góc trên phải chọn "Mở bằng trình duyệt" (Chrome/Safari) rồi chọn Cho phép.';
                 errorBox.classList.remove('hidden');
-                controlsBar.classList.add('hidden');
-                guideFrame.classList.add('hidden');
-                liveOverlay.classList.add('hidden');
+                document.getElementById('camera-controls-bar').classList.add('hidden');
             }
         }
 
@@ -993,8 +1026,6 @@
         window.retryOpenLiveCamera = async function() {
             document.getElementById('camera-error-box').classList.add('hidden');
             document.getElementById('camera-controls-bar').classList.remove('hidden');
-            document.getElementById('camera-guide-frame').classList.remove('hidden');
-            document.getElementById('camera-live-overlay').classList.remove('hidden');
             await startCameraStream();
         };
 
@@ -1010,136 +1041,90 @@
                 return;
             }
 
-            stampWatermarkAndOpenPreview(videoEl, videoEl.videoWidth, videoEl.videoHeight, false);
-            closeLiveCameraModal();
-        };
-
-        window.captureSimulatedTestPhoto = function() {
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = 960;
-            tempCanvas.height = 600;
-            const ctx = tempCanvas.getContext('2d');
-
-            const grad = ctx.createLinearGradient(0, 0, 960, 600);
-            grad.addColorStop(0, '#ccfbf1');
-            grad.addColorStop(1, '#dbeafe');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 960, 600);
-
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(40, 40, 880, 440);
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(40, 40, 880, 440);
-
-            ctx.fillStyle = '#5eead4';
-            for (let row = 0; row < 3; row++) {
-                for (let col = 0; col < 3; col++) {
-                    ctx.fillRect(110 + col * 260, 110 + row * 110, 200, 55);
-                }
-            }
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 28px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('ẢNH THỬ NGHIỆM: SÀN LỚP ĐÃ QUÉT SẠCH SẼ', 480, 78);
-
-            ctx.fillStyle = '#0f766e';
-            ctx.font = '600 18px sans-serif';
-            ctx.fillText('(Ảnh mẫu dùng để kiểm tra quy trình nộp & duyệt bài)', 480, 455);
-
-            stampWatermarkAndOpenPreview(tempCanvas, 960, 600, true);
-            closeLiveCameraModal();
-        };
-
-        function stampWatermarkAndOpenPreview(sourceElement, srcW, srcH, isSimulated = false) {
             const canvas = document.getElementById('watermark-canvas');
             const ctx = canvas.getContext('2d');
 
-            const maxWidth = 800;
-            const scale = srcW > maxWidth ? maxWidth / srcW : 1;
-            const targetW = Math.round(srcW * scale);
-            const targetH = Math.round(srcH * scale);
+            // Nén ảnh kích thước hợp lý (max 600px, quality 0.52) để chứa gọn 15 ảnh/tuần trong Firestore
+            const maxWidth = 600;
+            const scale = videoEl.videoWidth > maxWidth ? maxWidth / videoEl.videoWidth : 1;
+            const targetW = Math.round(videoEl.videoWidth * scale);
+            const targetH = Math.round(videoEl.videoHeight * scale);
 
             canvas.width = targetW;
             canvas.height = targetH;
-
-            ctx.drawImage(sourceElement, 0, 0, targetW, targetH);
+            ctx.drawImage(videoEl, 0, 0, targetW, targetH);
 
             const now = new Date();
-            const weekdayNames = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-            const realWeekday = weekdayNames[now.getDay()];
-            const timestampStr = `${realWeekday}, ${formatVietnameseDateTime(now)}`;
-            latestCapturedTimestamp = timestampStr;
+            const timestampStr = formatVietnameseDateTime(now);
 
-            const sweepItem = appState.schedule[selectedStudentDay].quet_lop;
-
-            const bannerHeight = Math.max(66, Math.round(targetH * 0.14));
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            const bannerHeight = Math.max(48, Math.round(targetH * 0.14));
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
             ctx.fillRect(0, targetH - bannerHeight, targetW, bannerHeight);
+            ctx.fillStyle = cameraCaptureTarget?.mode === 'monitor_issue' ? '#f43f5e' : '#2dd4bf';
+            ctx.fillRect(0, targetH - bannerHeight, targetW, 3);
 
-            ctx.fillStyle = '#2dd4bf';
-            ctx.fillRect(0, targetH - bannerHeight, targetW, 4);
-
-            const fontMain = Math.max(14, Math.round(targetW * 0.023));
-            const fontSub = Math.max(12, Math.round(targetW * 0.019));
-            const padX = Math.round(targetW * 0.025);
-
+            const fontMain = Math.max(11, Math.round(targetW * 0.025));
+            const fontSub = Math.max(10, Math.round(targetW * 0.021));
             ctx.textAlign = 'left';
-            ctx.fillStyle = '#5eead4';
+            ctx.fillStyle = cameraCaptureTarget?.mode === 'monitor_issue' ? '#fda4af' : '#5eead4';
             ctx.font = `bold ${fontMain}px monospace`;
-            ctx.fillText(`⏱ ${timestampStr}`, padX, targetH - bannerHeight + fontMain + 10);
+            ctx.fillText(`⏱ ${timestampStr}`, 12, targetH - bannerHeight + fontMain + 8);
 
             ctx.fillStyle = '#f8fafc';
             ctx.font = `600 ${fontSub}px sans-serif`;
-            ctx.fillText(`Lịch ${DAY_NAMES[selectedStudentDay]} • Quét lớp: ${sweepItem.student?.trim() || 'Học sinh trực'} (${appState.teamName})`, padX, targetH - 12);
+            if (cameraCaptureTarget?.mode === 'monitor_issue') {
+                ctx.fillText(`Minh chứng chưa sạch • Lớp phó LĐ (${DAY_NAMES[activeReviewDayKey]})`, 12, targetH - 9);
+            } else {
+                const slotLabel = PHOTO_ANGLES[cameraCaptureTarget.slotIndex].label;
+                ctx.fillText(`${DAY_NAMES[selectedStudentDay]} • ${slotLabel}`, 12, targetH - 9);
+            }
 
-            latestCapturedDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.52);
 
-            document.getElementById('preview-modal-title').textContent = `Xác nhận Quét lớp • ${DAY_NAMES[selectedStudentDay]}`;
-            document.getElementById('watermarked-preview-img').src = latestCapturedDataUrl;
-            document.getElementById('preview-submit-modal').classList.replace('hidden', 'flex');
+            if (cameraCaptureTarget?.mode === 'monitor_issue') {
+                tempMonitorIssuePhoto = dataUrl;
+                document.getElementById('review-issue-photo-img').src = dataUrl;
+                document.getElementById('review-issue-photo-preview').classList.remove('hidden');
+                showToast('Đã chụp ảnh chỗ chưa sạch! Hãy nhập lý do rồi bấm Yêu cầu quét lại.', 'info');
+            } else if (cameraCaptureTarget?.mode === 'student') {
+                draftStudentPhotos[cameraCaptureTarget.slotIndex] = dataUrl;
+                renderStudentView();
+                showToast(`Đã lưu ${PHOTO_ANGLES[cameraCaptureTarget.slotIndex].label}`, 'success');
+            }
 
-            latestAiComment = isSimulated
-                ? `Ảnh thử nghiệm đã đóng dấu thời gian thực tế: ${timestampStr}.`
-                : `Ảnh chụp trực tiếp qua Camera lúc ${timestampStr}.`;
-
-            document.getElementById('ai-check-content').innerHTML = `
-                <p class="text-emerald-700 font-semibold">${escapeHtml(latestAiComment)} Bấm <strong>Gửi lên đám mây ngay</strong> để Lớp phó lao động kiểm tra.</p>
-            `;
-        }
-
-        window.closePreviewSubmitModal = function() {
-            document.getElementById('preview-submit-modal').classList.replace('flex', 'hidden');
+            closeLiveCameraModal();
         };
 
-        window.retakeLivePhoto = function() {
-            closePreviewSubmitModal();
-            openLiveCameraModal();
+        window.clearMonitorIssuePhoto = function() {
+            tempMonitorIssuePhoto = '';
+            document.getElementById('review-issue-photo-preview').classList.add('hidden');
+            document.getElementById('review-issue-photo-img').src = '';
         };
 
-        window.submitCapturedReport = async function() {
-            if (!latestCapturedDataUrl) return;
+        window.submitAllThreePhotos = async function() {
+            const count = draftStudentPhotos.filter(Boolean).length;
+            if (count < 3) {
+                showToast('Vui lòng chụp đủ cả 3 góc ảnh trước khi gửi!', 'warning');
+                return;
+            }
 
-            const btn = document.getElementById('btn-submit-photo-cloud');
+            const btn = document.getElementById('btn-submit-3-photos');
             btn.disabled = true;
             btn.classList.add('opacity-70');
 
             const sweepItem = appState.schedule[selectedStudentDay].quet_lop;
-            sweepItem.photo = latestCapturedDataUrl;
-            sweepItem.submittedAt = latestCapturedTimestamp;
-            sweepItem.aiComment = latestAiComment;
+            sweepItem.photos = [...draftStudentPhotos];
+            sweepItem.photo = draftStudentPhotos[0];
+            sweepItem.submittedAt = formatVietnameseDateTime(new Date());
             sweepItem.status = 'submitted';
             sweepItem.monitorNote = '';
+            sweepItem.monitorIssuePhoto = '';
 
-            const ok = await saveWeekDataToCloud(`Đã gửi ảnh Quét lớp (${DAY_NAMES[selectedStudentDay]}) lên đám mây!`);
+            const ok = await saveWeekDataToCloud(`Đã gửi đủ 3 ảnh Quét lớp (${DAY_NAMES[selectedStudentDay]}) lên đám mây!`);
             btn.disabled = false;
             btn.classList.remove('opacity-70');
 
-            if (ok) {
-                closePreviewSubmitModal();
-                renderStudentView();
-            }
+            if (ok) renderStudentView();
         };
 
         function renderMonitorView() {
@@ -1177,7 +1162,8 @@
             const listEl = document.getElementById('monitor-days-list');
             listEl.innerHTML = ALL_DAYS.map(dayKey => {
                 const dayData = appState.schedule[dayKey];
-                const sweepItem = dayData.quet_lop || { student: '', status: 'pending', photo: '', submittedAt: '', aiComment: '', monitorNote: '' };
+                const sweepItem = dayData.quet_lop || createDefaultSweepObj();
+                const photos = getDayPhotos(sweepItem).filter(Boolean);
                 const isFriday = dayKey === 'T6';
 
                 const subStaff = isFriday
@@ -1196,8 +1182,11 @@
 
                         <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                             <div class="flex items-start gap-3">
-                                ${sweepItem.photo ? `
-                                    <img src="${sweepItem.photo}" onclick="openReviewModal('${dayKey}')" alt="Ảnh quét lớp" class="w-24 h-20 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0 shadow-xs">
+                                ${photos.length > 0 ? `
+                                    <div onclick="openReviewModal('${dayKey}')" class="relative w-24 h-20 rounded-xl overflow-hidden border border-slate-200 cursor-pointer shrink-0 shadow-xs">
+                                        <img src="${photos[0]}" class="w-full h-full object-cover">
+                                        <span class="absolute bottom-1 right-1 bg-black/75 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">${photos.length} ảnh</span>
+                                    </div>
                                 ` : `
                                     <div class="w-24 h-20 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 shrink-0 text-[11px] text-center p-1">
                                         <i class="fa-regular fa-image text-base mb-1"></i>
@@ -1210,14 +1199,14 @@
                                     </p>
                                     <p class="text-[11px] text-slate-500">${escapeHtml(subStaff)}</p>
                                     ${sweepItem.submittedAt ? `<p class="text-[11px] text-blue-600 font-semibold"><i class="fa-regular fa-clock mr-1"></i>${sweepItem.submittedAt}</p>` : ''}
-                                    ${sweepItem.monitorNote ? `<p class="text-xs text-amber-800 font-medium"><i class="fa-solid fa-pen mr-1"></i>${escapeHtml(sweepItem.monitorNote)}</p>` : ''}
+                                    ${sweepItem.monitorNote ? `<p class="text-xs ${sweepItem.status === 'rejected' ? 'text-rose-700' : 'text-amber-800'} font-medium"><i class="fa-solid fa-pen mr-1"></i>${escapeHtml(sweepItem.monitorNote)}</p>` : ''}
                                 </div>
                             </div>
 
                             <div class="sm:shrink-0">
-                                ${sweepItem.photo ? `
+                                ${photos.length > 0 ? `
                                     <button onclick="openReviewModal('${dayKey}')" class="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
-                                        Xem ảnh & Duyệt
+                                        Xem ${photos.length} ảnh & Duyệt
                                     </button>
                                 ` : `
                                     <span class="block text-center sm:text-right text-xs text-slate-400 italic">Đang chờ nộp ảnh</span>
@@ -1232,11 +1221,29 @@
         window.openReviewModal = function(dayKey) {
             activeReviewDayKey = dayKey;
             const sweepItem = appState.schedule[dayKey].quet_lop;
+            const photos = getDayPhotos(sweepItem);
 
             document.getElementById('review-modal-title').textContent = `Duyệt Quét lớp • ${DAY_NAMES[dayKey]} (${sweepItem.student?.trim() || 'Học sinh'})`;
-            document.getElementById('review-modal-img').src = sweepItem.photo;
-            document.getElementById('review-modal-ai').textContent = sweepItem.aiComment || `Nộp lúc ${sweepItem.submittedAt}`;
+            document.getElementById('review-modal-time').textContent = `Nộp lúc ${sweepItem.submittedAt}`;
             document.getElementById('review-note-input').value = sweepItem.monitorNote || '';
+
+            tempMonitorIssuePhoto = sweepItem.monitorIssuePhoto || '';
+            if (tempMonitorIssuePhoto) {
+                document.getElementById('review-issue-photo-img').src = tempMonitorIssuePhoto;
+                document.getElementById('review-issue-photo-preview').classList.remove('hidden');
+            } else {
+                document.getElementById('review-issue-photo-preview').classList.add('hidden');
+            }
+
+            document.getElementById('review-modal-photos-grid').innerHTML = PHOTO_ANGLES.map(angle => {
+                const src = photos[angle.index];
+                return `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                        <p class="px-3 py-1.5 text-[11px] font-bold text-slate-700 bg-slate-100 border-b border-slate-200">${angle.label}</p>
+                        ${src ? `<img src="${src}" class="w-full h-auto block">` : `<p class="p-4 text-center text-xs text-slate-400 italic">Chưa có ảnh góc này</p>`}
+                    </div>
+                `;
+            }).join('');
 
             document.getElementById('review-modal').classList.replace('hidden', 'flex');
         };
@@ -1244,18 +1251,26 @@
         window.closeReviewModal = function() {
             document.getElementById('review-modal').classList.replace('flex', 'hidden');
             activeReviewDayKey = null;
+            tempMonitorIssuePhoto = '';
         };
 
         window.submitReviewDecision = async function(decision) {
             if (!activeReviewDayKey) return;
-            const sweepItem = appState.schedule[activeReviewDayKey].quet_lop;
             const note = document.getElementById('review-note-input').value.trim();
 
+            if (decision === 'rejected' && !note) {
+                showToast('Vui lòng nhập lý do chưa đạt trước khi bấm Yêu cầu quét lại!', 'warning');
+                document.getElementById('review-note-input').focus();
+                return;
+            }
+
+            const sweepItem = appState.schedule[activeReviewDayKey].quet_lop;
             sweepItem.status = decision;
-            sweepItem.monitorNote = note || (decision === 'approved' ? 'Sàn lớp sạch sẽ, duyệt đạt.' : 'Chưa sạch, vui lòng quét lại và chụp ảnh mới.');
+            sweepItem.monitorNote = note || 'Sàn lớp sạch sẽ cả 3 góc, duyệt đạt.';
+            sweepItem.monitorIssuePhoto = decision === 'rejected' ? tempMonitorIssuePhoto : '';
 
             closeReviewModal();
-            await saveWeekDataToCloud(decision === 'approved' ? 'Đã duyệt ĐẠT và đồng bộ sang máy học sinh!' : 'Đã gửi yêu cầu quét lại!');
+            await saveWeekDataToCloud(decision === 'approved' ? 'Đã duyệt ĐẠT và đồng bộ sang máy học sinh!' : 'Đã gửi yêu cầu quét lại kèm lý do & ảnh!');
             renderMonitorView();
         };
 
@@ -1276,6 +1291,9 @@
                 const stText = sweep.status === 'approved' ? 'Đạt' : (sweep.status === 'rejected' ? 'Quét lại' : (sweep.status === 'submitted' ? 'Chờ duyệt' : 'Chưa chụp'));
                 const timeInfo = sweep.submittedAt ? ` [${sweep.submittedAt}]` : '';
                 lines.push(`${icon} ${DAY_NAMES[d]}: Quét lớp - ${sweep.student?.trim() || 'Chưa phân công'} (${stText})${timeInfo}`);
+                if (sweep.status === 'rejected' && sweep.monitorNote) {
+                    lines.push(`   ↳ Lý do quét lại: ${sweep.monitorNote}`);
+                }
                 if (d === 'T6') {
                     lines.push(`   ↳ Lau bảng: ${dayData.lau_bang?.student?.trim() || '—'} | Lau lớp: ${dayData.lau_lop?.student?.trim() || '—'}`);
                 } else {
